@@ -24,6 +24,13 @@ let package = Package(
             dependencies: ["ConnectorKit", "Cadova"],
             swiftSettings: cadovaSettings
         ),
+        // Previews of single components, comparable to #Preview in SwiftUI.
+        // Not part of the published customizer, which only builds the Connectors product.
+        .executableTarget(
+            name: "Previews",
+            dependencies: ["ConnectorKit", "Cadova"],
+            swiftSettings: cadovaSettings
+        ),
         .testTarget(
             name: "ConnectorKitTests",
             dependencies: ["ConnectorKit", "Cadova", "Helical"],

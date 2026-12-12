@@ -87,3 +87,17 @@ public struct Socket: Geometry3D {
         axis == widthAxis ? dimensions.outerWidth : dimensions.outerHeight
     }
 }
+
+extension Socket {
+    /// Standard socket pointing in +X with one screw on top.
+    @GeometryBuilder3D
+    package static var preview: any Geometry3D {
+        Socket(
+            dimensions: PreviewDefaults.socketDimensions,
+            depth: PreviewDefaults.socketDepth,
+            direction: .maxX,
+            screw: PreviewDefaults.screw,
+            screwPlacements: [ScrewPlacement(side: .maxZ)]
+        )
+    }
+}

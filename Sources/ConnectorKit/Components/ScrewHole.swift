@@ -21,3 +21,17 @@ public struct ScrewHole: Geometry3D {
             .within(z: 0...)
     }
 }
+
+extension ScrewHole {
+    /// Screw hole through a piece of standard socket wall. The hole itself is highlighted.
+    @GeometryBuilder3D
+    package static var preview: any Geometry3D {
+        let wallThickness = PreviewDefaults.socketDimensions.wallThickness
+        let hole = ScrewHole(screw: PreviewDefaults.screw, wallThickness: wallThickness)
+        Box(x: 20, y: 20, z: wallThickness)
+            .aligned(at: .centerXY)
+            .subtracting {
+                hole.highlighted()
+            }
+    }
+}

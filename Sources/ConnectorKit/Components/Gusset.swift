@@ -50,3 +50,21 @@ public struct Gusset: Geometry3D {
             }
     }
 }
+
+extension Gusset {
+    /// Gusset between arms in +X and +Y, as on the standard corner: it reaches to the socket
+    /// ends and its arc bulges 8 mm beyond them.
+    @GeometryBuilder3D
+    package static var preview: any Geometry3D {
+        let dimensions = PreviewDefaults.socketDimensions
+        let reach = dimensions.outerWidth + PreviewDefaults.socketDepth
+        Gusset(
+            apex: Vector3D(-dimensions.outerWidth / 2, -dimensions.outerWidth / 2, -dimensions.outerHeight / 2),
+            first: .maxX,
+            second: .maxY,
+            radius: reach + 8,
+            reach: reach,
+            thickness: dimensions.wallThickness
+        )
+    }
+}
