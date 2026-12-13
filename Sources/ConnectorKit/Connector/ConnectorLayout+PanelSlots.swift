@@ -117,16 +117,21 @@ public extension ConnectorLayout {
         slot.flushEdge.sign * (slot.edgeDistance - slot.wallThickness - slot.slotWidth / 2)
     }
 
-    /// Panel thickness that applies: half the socket's outer size unless set, never more than the
-    /// stock size, so the slot is never wider than the face.
-    var panelThickness: Double {
-        min(configuration.panelSlots.panelThickness ?? dimensions.outerWidth / 2, dimensions.stock.width)
+    /// Panel and slot sizes from the shared panel sizing rules.
+    var panelSizing: PanelSizing {
+        PanelSizing(
+            dimensions: dimensions,
+            panelThickness: configuration.panelSlots.panelThickness,
+            slotDepth: configuration.panelSlots.wallHeight
+        )
     }
 
+    /// Panel thickness that applies: half the socket's outer size unless set, never more than the
+    /// stock size, so the slot is never wider than the face.
+    var panelThickness: Double { panelSizing.panelThickness }
+
     /// Slot depth that applies: half the stock size unless set.
-    var panelSlotDepth: Double {
-        configuration.panelSlots.wallHeight ?? dimensions.stock.width / 2
-    }
+    var panelSlotDepth: Double { panelSizing.slotDepth }
 }
 
 public extension ConnectorLayout {

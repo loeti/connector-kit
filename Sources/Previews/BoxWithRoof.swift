@@ -3,7 +3,9 @@ import ConnectorKit
 
 /// A box of 600 × 800 × 400 over its outside, with walls on the bottom and the four sides, and a
 /// removable gable roof at 30°: the gables stand on corner shoes on the box's top corners, flush with
-/// the box ends, and one intermediate rafter pair in the middle sits on saddles. Stock and walls are reference geometry; every connector is printable.
+/// the box ends, and one intermediate rafter pair in the middle sits on saddles. Roof panels fill
+/// the fields between the rafters and gable walls close the ends. Stock, walls and panels are
+/// reference geometry; every connector is printable.
 ///
 /// Stock and wall sizes follow the cut-length rules, so the preview also checks that the parts
 /// meet where the rules say they do.
@@ -24,6 +26,8 @@ enum BoxWithRoof {
                 boxStock.inPart(stockPart)
                 walls.inPart(wallPart)
                 roofConnectors(stockPart: stockPart)
+                roofPanels.inPart(wallPart)
+                gableWalls.inPart(wallPart)
             }
             .withTolerance(PreviewDefaults.clearance)
     }
@@ -157,7 +161,8 @@ enum BoxWithRoof {
         let positions: [(Double, [DirectionalAxis<D3>])] = [(-gableY, [.maxY]), (0, [.minY, .maxY]), (gableY, [.minY])]
         for (y, arms) in positions {
             // Ridge
-            let ridge = roofConfiguration(.ridge, arms: arms)
+            let gable: DirectionalAxis<D3>? = y == 0 ? nil : (y < 0 ? .minY : .maxY)
+            let ridge = roofConfiguration(.ridge, arms: arms, gableSide: gable)
             RoofConnector(ridge)
                 .adding {
                     InsertedRoofStock(ridge, rafterLength: 0, beamLength: beamLength, includesBoxStock: false)
@@ -173,7 +178,7 @@ enum BoxWithRoof {
                 let support: EaveSupport = y == 0
                     ? .saddle(SaddleOptions())
                     : .cornerShoe(CornerShoeOptions(gableSide: flip(y < 0 ? .minY : .maxY)))
-                let eave = roofConfiguration(.eave, arms: localArms, support: support)
+                let eave = roofConfiguration(.eave, arms: localArms, support: support, gableSide: gable.map(flip))
                 RoofConnector(eave)
                     .adding {
                         InsertedRoofStock(eave, rafterLength: rafterLength, beamLength: beamLength, includesBoxStock: false)
@@ -185,7 +190,12 @@ enum BoxWithRoof {
         }
     }
 
-    static func roofConfiguration(_ kind: RoofConnectorKind, arms: [DirectionalAxis<D3>], support: EaveSupport = .none) -> RoofConnectorConfiguration {
+    static func roofConfiguration(
+        _ kind: RoofConnectorKind,
+        arms: [DirectionalAxis<D3>],
+        support: EaveSupport = .none,
+        gableSide: DirectionalAxis<D3>? = nil
+    ) -> RoofConnectorConfiguration {
         RoofConnectorConfiguration(
             kind: kind,
             socket: socket,
@@ -193,7 +203,58 @@ enum BoxWithRoof {
             pitch: pitch,
             beamArms: arms,
             support: support,
+            panels: RoofPanels(roofPanels: true, gableSide: gableSide, panelThickness: wallThickness),
             screw: PreviewDefaults.screw
         )
+    }
+
+    // MARK: - Roof panels and gable walls
+
+    /// Layout of an intermediate eave connector, for the panel rules.
+    static var eaveLayout: RoofLayout {
+        RoofLayout(configuration: roofConfiguration(.eave, arms: [.minY, .maxY]), clearance: PreviewDefaults.clearance)
+    }
+
+    /// One roof panel per field between two rafter pairs on each roof side, in the rafter's plane
+    /// from its end at the eave to its end at the ridge, and across between the rafter sockets.
+    static var roofPanels: any Geometry3D {
+        let eave = eaveLayout
+        let rafter = eave.rafters[0]
+        let start = eave.roofPanelEnd(for: rafter)
+        let end = start + eave.roofPanelLength(boxWidth: width)
+        let gap = PreviewDefaults.clearance / 2
+        let fields: [ClosedRange<Double>] = [(-gableY + hub / 2 + gap)...(-hub / 2 - gap), (hub / 2 + gap)...(gableY - hub / 2 - gap)]
+
+        // In the +X eave connector's frame: its rafter runs along −X before the rotation
+        let side = Union {
+            for field in fields {
+                Box(x: end - start, y: field.upperBound - field.lowerBound, z: eave.roofPanelRange.upperBound - eave.roofPanelRange.lowerBound)
+                    .translated(x: -end, y: field.lowerBound, z: eave.roofPanelRange.lowerBound)
+            }
+        }
+        .rotated(y: pitch)
+        .translated(x: stockX, z: eaveZ)
+
+        return side.adding { side.rotated(z: 180°) }
+    }
+
+    /// The gable walls: pentagons in the gable slots, 2.5 inside the box ends, standing on the eave
+    /// connectors' feet 2.5 above the top of the corners.
+    static var gableWalls: any Geometry3D {
+        let roof = eaveLayout
+        let base = roof.gablePanelBase(boxWidth: width) / 2
+        let edge = roof.gablePanelEdge
+        let apex = roof.gablePanelHeight(boxWidth: width)
+        let inset = PreviewDefaults.socketDimensions.wallThickness + PreviewDefaults.clearance / 2
+        let wall = Polygon([
+            Vector2D(-base, 0), Vector2D(base, 0), Vector2D(base, edge), Vector2D(0, apex), Vector2D(-base, edge),
+        ])
+        .extruded(height: wallThickness)
+        .rotated(x: 90°)
+        .translated(z: eaveZ - hub / 2 + roof.gableBaseLift)
+
+        // Rotated about X, the wall spans y = −thickness … 0
+        return wall.translated(y: -length / 2 + inset + wallThickness)
+            .adding { wall.translated(y: length / 2 - inset) }
     }
 }

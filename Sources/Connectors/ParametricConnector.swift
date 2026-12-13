@@ -39,11 +39,18 @@ struct ConnectorParameters: Sendable {
             @Parameter("Show stock", description: "Show the inserted stock as reference. It isn't part of the printed model.")
             var showsStock = false
 
+            var showsPanel = false
+            if roof.panels.holdsPanels {
+                @Parameter("Show panel", description: "Show the panels in the slots as reference. They aren't part of the printed model.")
+                var shows = false
+                showsPanel = shows
+            }
+
             return ConnectorParameters(
                 shape: .roof(roof, boxWidth: boxWidth),
                 clearance: clearance,
                 showsStock: showsStock,
-                showsPanel: false
+                showsPanel: showsPanel
             )
         }
 
@@ -106,6 +113,8 @@ struct ConnectorParameters: Sendable {
         let screwsPerArm = Self.screwsPerArm
         let support = kind == .eave ? eaveSupport(hasScrews: screw != nil) : EaveSupport.none
 
+        let panels = roofPanels(support: support)
+
         @Parameter("Box width", in: 50...5000, step: 1, unit: "mm", description: "Width of the box under the roof, over its outside. Only used for the cut lengths in the description.")
         var boxWidth = 600.0
 
@@ -116,10 +125,31 @@ struct ConnectorParameters: Sendable {
             pitch: Angle(degrees: pitch),
             beamArms: beamArms,
             support: support,
+            panels: panels,
             screw: screw,
             screwsPerArm: screwsPerArm
         )
         return (configuration, boxWidth)
+    }
+
+    /// Roof panels between the rafters and the gable panel under them. An eave connector on a
+    /// corner shoe takes the shoe's gable side, so it only asks whether there is a gable panel.
+    static func roofPanels(support: EaveSupport) -> RoofPanels {
+        @Parameter("Roof panels", description: "Slots on the rafter faces towards a beam arm hold the roof panels between the rafters, flush with the outer side")
+        var roofPanels = false
+
+        var gableSide: DirectionalAxis<D3>?
+        if case .cornerShoe(let shoe) = support {
+            @Parameter("Gable panel", description: "A slot under the rafter holds the gable wall on the corner shoe's gable side")
+            var holdsGable = false
+            if holdsGable { gableSide = shoe.gableSide }
+        } else {
+            @Parameter("Gable panel", description: "A slot under each rafter holds the gable wall, flush with this side")
+            var side = GablePanelSide.none
+            gableSide = side.direction
+        }
+        guard roofPanels || gableSide != nil else { return RoofPanels() }
+        return RoofPanels(roofPanels: roofPanels, gableSide: gableSide, panelThickness: panelThickness, slotDepth: panelSlotDepth)
     }
 
     static func eaveSupport(hasScrews: Bool) -> EaveSupport {
@@ -318,6 +348,15 @@ struct ParametricConnector: Geometry3D {
                         InsertedRoofStock(configuration, length: 2 * configuration.socketDepth)
                             .inBackground()
                     }
+                    if parameters.showsPanel {
+                        InsertedRoofPanels(
+                            configuration,
+                            length: 2 * configuration.socketDepth,
+                            width: 2 * configuration.socketDepth,
+                            height: 2 * configuration.socketDepth
+                        )
+                        .inBackground()
+                    }
                 }
                 .withTolerance(parameters.clearance)
         }
@@ -368,6 +407,28 @@ enum EaveSupportChoice: String, ParameterChoice {
         case .saddle: "Saddle"
         case .cornerShoe: "Corner shoe"
         case .none: "None"
+        }
+    }
+}
+
+enum GablePanelSide: String, ParameterChoice {
+    case none
+    case negativeY
+    case positiveY
+
+    var displayName: String {
+        switch self {
+        case .none: "None"
+        case .negativeY: "−Y side"
+        case .positiveY: "+Y side"
+        }
+    }
+
+    var direction: DirectionalAxis<D3>? {
+        switch self {
+        case .none: nil
+        case .negativeY: .minY
+        case .positiveY: .maxY
         }
     }
 }

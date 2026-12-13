@@ -35,6 +35,30 @@ public struct CornerShoeOptions: Sendable, Hashable {
     }
 }
 
+/// Panels a roof connector holds: roof panels between the rafters and a gable panel under them.
+public struct RoofPanels: Sendable, Hashable {
+    /// Whether each rafter carries a roof panel slot on the faces towards a beam arm.
+    public var roofPanels: Bool
+    /// The side of the gable panel, `.minY` or `.maxY`, or `nil` for none. An eave connector on a
+    /// corner shoe uses the shoe's gable side instead.
+    public var gableSide: DirectionalAxis<D3>?
+    /// Panel thickness, or `nil` for the rule's default: half the socket's outer size.
+    public var panelThickness: Double?
+    /// Slot depth, or `nil` for the rule's default: half the stock size.
+    public var slotDepth: Double?
+
+    public init(roofPanels: Bool = false, gableSide: DirectionalAxis<D3>? = nil, panelThickness: Double? = nil, slotDepth: Double? = nil) {
+        precondition(gableSide == nil || gableSide?.axis == .y, "The gable is at a box end along Y")
+        self.roofPanels = roofPanels
+        self.gableSide = gableSide
+        self.panelThickness = panelThickness
+        self.slotDepth = slotDepth
+    }
+
+    /// Whether any panel is held.
+    public var holdsPanels: Bool { roofPanels || gableSide != nil }
+}
+
 /// Saddle under an eave connector, which sits over the box's top stock.
 public struct SaddleOptions: Sendable, Hashable {
     /// How far the saddle reaches down over the box's stock, or `nil` for the rule's default:
@@ -66,6 +90,8 @@ public struct RoofConnectorConfiguration: Sendable {
     public var beamArms: [DirectionalAxis<D3>]
     /// What an eave connector rests on; ignored on a ridge connector.
     public var support: EaveSupport
+    /// Roof and gable panels held in slots on the rafters.
+    public var panels: RoofPanels
     public var screw: SocketScrew?
     public var screwsPerArm: Int
 
@@ -76,6 +102,7 @@ public struct RoofConnectorConfiguration: Sendable {
         pitch: Angle,
         beamArms: [DirectionalAxis<D3>] = [.minY, .maxY],
         support: EaveSupport = .none,
+        panels: RoofPanels = RoofPanels(),
         screw: SocketScrew? = nil,
         screwsPerArm: Int = 1
     ) {
@@ -90,6 +117,7 @@ public struct RoofConnectorConfiguration: Sendable {
         self.pitch = pitch
         self.beamArms = beamArms
         self.support = support
+        self.panels = panels
         self.screw = screw
         self.screwsPerArm = screwsPerArm
     }

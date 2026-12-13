@@ -60,7 +60,7 @@ A box can carry a removable gable roof. Set "Connector type" to a ridge or an ea
 the [roof connectors](openspec/specs/roof-connectors/spec.md) take the rafters at the roof pitch,
 15° to 60°, and the ridge and eave beams along the box's length.
 
-![A box with walls and a gable roof, a ridge connector, an eave connector with a saddle, and an eave connector with a corner shoe](Images/roof.png)
+![A box with walls and a gable roof with roof panels and gable walls, a ridge connector, an eave connector with a saddle, and an eave connector with a corner shoe](Images/roof.png)
 
 | Connector | Joins | Rests on |
 |---|---|---|
@@ -77,11 +77,22 @@ the [roof connectors](openspec/specs/roof-connectors/spec.md) take the rafters a
   on corner shoes and intermediate rafters on saddles line up.
 - **Intermediate rafters** go anywhere along the box on saddles, for example around a vent in a
   greenhouse roof.
+- **Roof panels:** with "Roof panels" on, each rafter gets a slot on the faces towards a beam
+  arm, flush with the roof's outer side, so a panel fills the field between two rafter pairs,
+  like a box wall. The slots and the panel stop short of the beam socket, so an open strip stays
+  along the ridge.
+- **Gable walls:** "Gable panel" puts a slot under each rafter on the gable side; a pentagon panel
+  closes the gable, 2.5 mm inside the box end. The eave connectors get a foot under the panel's
+  lower corners, so the gable wall lifts off with the roof. On a corner shoe the gable side is the
+  shoe's.
+  Panel thickness and slot depth are shared with the box panel slots.
 - **Print orientation:** print the ridge connector upside down, on its flat top, and an eave
   connector on its outer side (+X), where hub, beam sockets and saddle wall form one face.
 
 For a box 600 mm wide over its outside at 30°, cut the rafters to 303.8 mm; the roof rises
-192.4 mm above the box's corners. The customizer shows these values for the current pitch and
+192.4 mm above the box's corners. The roof panels are 295.1 mm long along the rafters and, across
+them, as long as the beams between their rafter pairs; the gable wall is a pentagon 545.8 mm wide
+and 160.7 mm high with 3.1 mm vertical edges. The customizer shows these values for the current pitch and
 box width.
 
 ## Cut lengths
@@ -121,7 +132,7 @@ values for the current parameters, and the rules are specified in
 | Screws per arm | 1 | One or two screws per socket |
 | Panel slot on … | Off | One switch per side face; only offered on straight connectors with arms |
 | Panel between … and … | Off | One switch per pair of perpendicular arms on corners and tees; the gusset forms the slot's outer side |
-| Panel thickness | Half the socket size | Panel thickness for the slots, or a custom value; capped at the stock size |
+| Panel thickness | Half the socket size | Panel thickness for the slots of box and roof connectors, or a custom value; capped at the stock size |
 | Slot depth | Half the stock size | How far the panel goes into the slot, or a custom value |
 | Connector type | Box connector | Box, ridge or eave connector; the parameters below "Outer size" apply to box connectors, the roof parameters to ridge and eave connectors |
 | Roof pitch | 30° | Angle of the rafters, 15° to 60° |
@@ -129,6 +140,8 @@ values for the current parameters, and the rules are specified in
 | Eave support | Saddle | Saddle, corner shoe or none |
 | Saddle depth / Saddle screw | Half the stock size / Off | How far the saddle reaches down over the box's stock, and an optional screw through its outer wall |
 | Gable side / Shoe depth | −Y / Half the stock size | The box end of the gable for a corner shoe, and how far its walls reach down |
+| Roof panels | Off | Slots for the roof panels on the rafter faces towards a beam arm |
+| Gable panel | None | Slot for the gable wall under the rafters on −Y or +Y; a switch on a corner shoe, which sets the side |
 | Box width | 600 mm | Outer width of the box, only for the rafter cut length in the description |
 | Show stock | Off | Shows the inserted stock as reference; it isn't printed |
 | Show panel | Off | Shows the panel in each slot as reference; it isn't printed |
@@ -151,7 +164,7 @@ The rules are specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) 
 | [customizer](openspec/specs/customizer/spec.md) | The parametric model, its parameters and publishing |
 | [target-constructions](openspec/specs/target-constructions/spec.md) | The constructions the kit must produce |
 | [cut-lengths](openspec/specs/cut-lengths/spec.md) | Where the stock ends and how to work out cut lengths |
-| [panel-slots](openspec/specs/panel-slots/spec.md) | Slots for a panel along the stock or between arms: where they apply, sizes and placement |
+| [panel-slots](openspec/specs/panel-slots/spec.md) | Slots for a panel along the stock, between arms, between rafters and under gable rafters: where they apply, sizes and placement |
 | [roof-connectors](openspec/specs/roof-connectors/spec.md) | Ridge and eave connectors, pitch, saddle and corner shoe |
 
 Changes to the rules start as an OpenSpec change proposal in `openspec/changes`.

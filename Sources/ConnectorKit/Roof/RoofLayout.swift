@@ -61,11 +61,28 @@ public struct RoofLayout: Sendable {
     }
 
     /// Outer shape of a rafter socket, solid back to the hub center so the hub backs the whole end
-    /// of the rafter.
+    /// of the rafter, with its panel slots. Socket and slots are rotated together, so the faces
+    /// where the slot walls stand on the socket stay coincident.
     public func outline(of rafter: Rafter) -> any Geometry3D {
-        Socket(dimensions: dimensions, depth: stopDistance + configuration.socketDepth, direction: rafter.direction)
-            .outline
+        let socket = Socket(dimensions: dimensions, depth: stopDistance + configuration.socketDepth, direction: rafter.direction)
+        let slots = panelSlots(for: rafter)
+        let tilted = socket.outline
+            .adding {
+                for slot in slots {
+                    slot
+                }
+            }
             .rotated(y: rafter.rotation)
+        guard configuration.kind == .eave, gableSide != nil else { return tilted }
+        // Near the hub the gable slot's walls would reach below the hub's underside, into the box
+        // corner the eave connector stands on
+        return tilted.intersecting { aboveHubUnderside }
+    }
+
+    /// Everything above the hub's underside, the plane the eave connector stands on.
+    var aboveHubUnderside: any Geometry3D {
+        let reach = 2 * (hubSize + stopDistance + configuration.socketDepth + panelSizing.slotDepth)
+        return BoundingBox3D(minimum: Vector3D(-reach, -reach, -hubSize / 2), maximum: Vector3D(reach, reach, reach)).solid
     }
 
     /// Cavity and screw holes of a rafter socket. Screws go on the underside, towards the inside
@@ -92,7 +109,11 @@ public struct RoofLayout: Sendable {
             direction: rafter.direction,
             start: stopDistance,
             screw: configuration.screw,
-            screwPlacements: screwPlacements(on: .minZ)
+            screwPlacements: screwPlacements(on: .minZ).map { placement in
+                var centered = placement
+                centered.offset = rafterScrewOffset
+                return centered
+            }
         )
     }
 

@@ -27,6 +27,9 @@ public struct RoofConnector: Geometry3D {
             if let shoe = layout.cornerShoe {
                 shoe
             }
+            if let foot = layout.gableFoot {
+                foot
+            }
         }
         .subtracting {
             // Cavities and screw holes come after the union, so nothing protrudes into them
@@ -38,6 +41,37 @@ public struct RoofConnector: Geometry3D {
             }
             if let hole = layout.saddleScrewHole {
                 hole
+            }
+        }
+    }
+}
+
+/// Pieces of the roof and gable panels in a roof connector's slots, for use as background
+/// reference geometry.
+public struct InsertedRoofPanels: Geometry3D {
+    public let configuration: RoofConnectorConfiguration
+    public let length: Double
+    public let width: Double
+    public let height: Double
+
+    /// - Parameters:
+    ///   - length: How far each piece runs along its rafter.
+    ///   - width: How far a roof panel piece reaches beside the rafter.
+    ///   - height: How far a gable panel piece reaches below the rafter.
+    public init(_ configuration: RoofConnectorConfiguration, length: Double, width: Double, height: Double) {
+        self.configuration = configuration
+        self.length = length
+        self.width = width
+        self.height = height
+    }
+
+    public var body: any Geometry3D {
+        @Environment(\.tolerance) var tolerance
+        let layout = RoofLayout(configuration: configuration, clearance: tolerance)
+        let pieces = layout.rafters.flatMap { layout.panelPieces(for: $0, length: length, width: width, height: height) }
+        Union {
+            for piece in pieces {
+                piece
             }
         }
     }
@@ -92,6 +126,27 @@ extension RoofConnector {
         let configuration = previewConfiguration(.ridge)
         RoofConnector(configuration)
             .adding { InsertedRoofStock(configuration, length: 50).inBackground() }
+            .withTolerance(PreviewDefaults.clearance)
+    }
+
+    /// Gable connector at 30° with roof panel and gable panel slots, one beam arm towards +Y and
+    /// the gable on −Y, with stock and panels as reference. The eave one stands on a corner shoe.
+    package static func panelPreview(_ kind: RoofConnectorKind) -> any Geometry3D {
+        let configuration = RoofConnectorConfiguration(
+            kind: kind,
+            socket: PreviewDefaults.socket,
+            socketDepth: PreviewDefaults.socketDepth,
+            pitch: 30°,
+            beamArms: [.maxY],
+            support: kind == .eave ? .cornerShoe(CornerShoeOptions(gableSide: .minY)) : .none,
+            panels: RoofPanels(roofPanels: true, gableSide: .minY),
+            screw: PreviewDefaults.screw
+        )
+        return RoofConnector(configuration)
+            .adding {
+                InsertedRoofStock(configuration, rafterLength: 50, beamLength: 50, includesBoxStock: false).inBackground()
+                InsertedRoofPanels(configuration, length: 50, width: 50, height: 40).inBackground()
+            }
             .withTolerance(PreviewDefaults.clearance)
     }
 

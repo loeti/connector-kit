@@ -20,6 +20,8 @@ await Project {
         await Model("Eave connector") { RoofConnector.eavePreview }
         await Model("Corner shoe") { CornerShoe.preview }
         await Model("Eave connector on a corner") { RoofConnector.cornerShoePreview }
+        await Model("Ridge connector with panels") { RoofConnector.panelPreview(.ridge) }
+        await Model("Eave connector with panels") { RoofConnector.panelPreview(.eave) }
         await Model("Box with roof") { BoxWithRoof.preview }
     }
 }
