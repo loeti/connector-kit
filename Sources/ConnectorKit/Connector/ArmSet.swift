@@ -30,6 +30,24 @@ public struct ArmSet: Sendable {
             && hasArm(towards: DirectionalAxis(axis: axis, towards: .negative))
     }
 
+    /// The outer side across a pair of arms along `axis`: the − side, or the + side if only the −
+    /// side has an arm. `nil` if both sides have arms, so there is no outer side. Gussets and
+    /// panels between arms sit flush with it.
+    public func outerSide(along axis: Axis3D) -> DirectionalAxis<D3>? {
+        let negative = DirectionalAxis<D3>(axis: axis, towards: .negative)
+        let positive = DirectionalAxis<D3>(axis: axis, towards: .positive)
+        switch (hasArm(towards: negative), hasArm(towards: positive)) {
+        case (true, true): return nil
+        case (true, false): return positive
+        default: return negative
+        }
+    }
+
+    /// Pairs of perpendicular arms that can hold a panel between them: every pair.
+    public var panelPairs: [ArmPair] {
+        perpendicularPairs.map { ArmPair($0.0, $0.1) }
+    }
+
     /// Every pair of perpendicular arms, each pair once.
     public var perpendicularPairs: [(DirectionalAxis<D3>, DirectionalAxis<D3>)] {
         directions.indices.flatMap { i in

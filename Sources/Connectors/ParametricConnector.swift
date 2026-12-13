@@ -8,6 +8,7 @@ struct ConnectorParameters: Sendable {
     let configuration: ConnectorConfiguration
     let clearance: Double
     let showsStock: Bool
+    let showsPanel: Bool
 
     /// Reads the parameters. Call this while a model is being built.
     static func read() -> ConnectorParameters {
@@ -23,20 +24,36 @@ struct ConnectorParameters: Sendable {
         @Parameter("Pass-through", description: "Axis along which the stock runs straight through the connector instead of stopping in the middle")
         var passThrough = PassThrough.none
 
+        // Read in this order so the form keeps it
+        let wallRule = Self.wallRule
+        let arms = Self.arms
+        let screw = Self.screwSize.screw
+        let screwsPerArm = Self.screwsPerArm
+        let gussets = Self.gussetStyle
+        let panelSlots = Self.panelSlots(arms: arms)
+
         let configuration = ConnectorConfiguration(
             socket: SocketSpec(stock: Stock(size: stockSize), wallRule: wallRule),
             socketDepth: socketDepth,
             arms: arms,
-            screw: screwSize.screw,
+            screw: screw,
             screwsPerArm: screwsPerArm,
-            gussets: gussetStyle,
-            passThroughAxis: passThrough.axis
+            gussets: gussets,
+            passThroughAxis: passThrough.axis,
+            panelSlots: panelSlots
         )
 
         @Parameter("Show stock", description: "Show the inserted stock as reference. It isn't part of the printed model.")
         var showsStock = false
 
-        return ConnectorParameters(configuration: configuration, clearance: clearance, showsStock: showsStock)
+        let showsPanel = Self.showsPanel(with: panelSlots)
+
+        return ConnectorParameters(
+            configuration: configuration,
+            clearance: clearance,
+            showsStock: showsStock,
+            showsPanel: showsPanel
+        )
     }
 
     static var wallRule: WallRule {
@@ -87,6 +104,83 @@ struct ConnectorParameters: Sendable {
         return .quarterDisc(overhang: overhang)
     }
 
+    /// Panel slots are only offered on a straight connector with arms, and only on the four side
+    /// faces along its axis, because the layout ignores them everywhere else.
+    static func panelSlots(arms: [Arm]) -> PanelSlots {
+        let armSet = ArmSet(arms)
+        guard let axis = armSet.straightAxis else { return cornerPanels(arms: armSet) }
+
+        var faces: [DirectionalAxis<D3>] = []
+        if axis != .x {
+            @Parameter("Panel slot on +X") var positiveX = false
+            @Parameter("Panel slot on −X") var negativeX = false
+            if positiveX { faces.append(.maxX) }
+            if negativeX { faces.append(.minX) }
+        }
+        if axis != .y {
+            @Parameter("Panel slot on +Y") var positiveY = false
+            @Parameter("Panel slot on −Y") var negativeY = false
+            if positiveY { faces.append(.maxY) }
+            if negativeY { faces.append(.minY) }
+        }
+        if axis != .z {
+            @Parameter("Panel slot on +Z") var positiveZ = false
+            @Parameter("Panel slot on −Z") var negativeZ = false
+            if positiveZ { faces.append(.maxZ) }
+            if negativeZ { faces.append(.minZ) }
+        }
+        guard !faces.isEmpty else { return PanelSlots() }
+
+        return PanelSlots(faces: faces, panelThickness: panelThickness, wallHeight: panelSlotDepth)
+    }
+
+    /// One switch per pair of perpendicular arms that can hold a panel between them.
+    static func cornerPanels(arms: ArmSet) -> PanelSlots {
+        var pairs: [ArmPair] = []
+        for pair in arms.panelPairs {
+            let label = "Panel between \(name(of: pair.first)) and \(name(of: pair.second))"
+            @Parameter(label, description: "A panel in the corner between these arms, flush with the outer side, resting on the gusset if there is one. Measured over the connectors, cut the panel like the stock along its edges.")
+            var holdsPanel = false
+            if holdsPanel { pairs.append(pair) }
+        }
+        guard !pairs.isEmpty else { return PanelSlots() }
+        return PanelSlots(betweenArms: pairs, panelThickness: panelThickness, wallHeight: panelSlotDepth)
+    }
+
+    static func name(of direction: DirectionalAxis<D3>) -> String {
+        let axis = ["X", "Y", "Z"][direction.axis.index]
+        return (direction.axisDirection == .positive ? "+" : "−") + axis
+    }
+
+    /// `nil` uses the rule's default: half the socket's outer size.
+    static var panelThickness: Double? {
+        @Parameter("Panel thickness", description: "Thickness of the panel that slides into the slots")
+        var sizing = PanelThicknessSizing.halfSocket
+        guard sizing == .custom else { return nil }
+
+        @Parameter("Custom panel thickness", in: 0.5...100, step: 0.5, unit: "mm", description: "At most the stock size; a thicker value is capped, so the slot never gets wider than the socket face")
+        var thickness = 13.5
+        return thickness
+    }
+
+    /// `nil` uses the rule's default: half the stock size.
+    static var panelSlotDepth: Double? {
+        @Parameter("Slot depth", description: "How far the panel goes into the slot")
+        var sizing = SlotDepthSizing.halfStock
+        guard sizing == .custom else { return nil }
+
+        @Parameter("Custom slot depth", in: 1...100, step: 0.5, unit: "mm")
+        var depth = 11.0
+        return depth
+    }
+
+    static func showsPanel(with panelSlots: PanelSlots) -> Bool {
+        guard !panelSlots.faces.isEmpty || !panelSlots.betweenArms.isEmpty else { return false }
+        @Parameter("Show panel", description: "Show the panel in each slot as reference. It isn't part of the printed model.")
+        var showsPanel = false
+        return showsPanel
+    }
+
     static var screwSize: ScrewSize {
         @Parameter("Screws", description: "Countersunk screw that secures the stock in each socket")
         var screwSize = ScrewSize.m3
@@ -111,6 +205,14 @@ struct ParametricConnector: Geometry3D {
                 if parameters.showsStock {
                     InsertedStock(parameters.configuration, length: 2 * parameters.configuration.socketDepth)
                         .inBackground()
+                }
+                if parameters.showsPanel {
+                    InsertedPanel(
+                        parameters.configuration,
+                        length: 2 * parameters.configuration.socketDepth,
+                        height: 2 * parameters.configuration.socketDepth
+                    )
+                    .inBackground()
                 }
             }
             .withTolerance(parameters.clearance)
@@ -164,6 +266,30 @@ enum ScrewSize: String, ParameterChoice {
         case .m4: .countersunk(.m4)
         case .m5: .countersunk(.m5)
         case .m6: .countersunk(.m6)
+        }
+    }
+}
+
+enum PanelThicknessSizing: String, ParameterChoice {
+    case halfSocket
+    case custom
+
+    var displayName: String {
+        switch self {
+        case .halfSocket: "Half the socket size"
+        case .custom: "Custom"
+        }
+    }
+}
+
+enum SlotDepthSizing: String, ParameterChoice {
+    case halfStock
+    case custom
+
+    var displayName: String {
+        switch self {
+        case .halfStock: "Half the stock size"
+        case .custom: "Custom"
         }
     }
 }

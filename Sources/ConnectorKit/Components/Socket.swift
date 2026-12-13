@@ -58,7 +58,7 @@ public struct Socket: Geometry3D {
             for placement in screwPlacements {
                 ScrewHole(screw: screw, wallThickness: dimensions.wallThickness)
                     .rotated(from: .up, to: placement.side.opposite.direction)
-                    .translated(screwHoleCenter(on: placement.side, position: placement.position))
+                    .translated(screwHoleCenter(for: placement))
             }
         }
     }
@@ -72,13 +72,13 @@ public struct Socket: Geometry3D {
         }
     }
 
-    /// Center of the hole on the outer face `side`.
-    func screwHoleCenter(on side: DirectionalAxis<D3>, position: Double) -> Vector3D {
+    /// Center of the hole on its outer face.
+    func screwHoleCenter(for placement: ScrewPlacement) -> Vector3D {
         Vector3D { axis in
             switch axis {
-            case direction.axis: direction.sign * (start + depth * position)
-            case side.axis: side.sign * outerSize(along: axis) / 2
-            default: 0
+            case direction.axis: direction.sign * (start + depth * placement.position)
+            case placement.side.axis: placement.side.sign * outerSize(along: axis) / 2
+            default: placement.offset
             }
         }
     }

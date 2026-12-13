@@ -26,6 +26,15 @@ and choosing whether the stock passes through, gives the
 
 Sizes are for 22 mm stock with the default parameters. Roof constructions follow later.
 
+Straight connectors (an extension, or a single arm as an adapter with stop) can also hold a
+panel lengthwise along the stock: a [panel slot](openspec/specs/panel-slots/spec.md) is a pair
+of walls on a side face, running along the whole connector. With the default parameters the
+slot takes a 13.5 mm panel, 11 mm deep. Corners and tees instead hold a panel in the corner
+between two arms, for a frame with an infill or the sides of a box: both arms get a slot flush
+with the outer side, where the gusset takes the place of the outer slot wall. Measured over the connectors, cut such
+a panel like the stock along its edges; a 1000 × 600 frame takes stocks of 946 and 546 and a
+946 × 546 panel. The reducing sleeve doesn't offer slots.
+
 ## Cut lengths
 
 Plan a frame by its outer size, measured over the connectors. Each stock is then cut shorter by
@@ -61,7 +70,12 @@ values for the current parameters, and the rules are specified in
 | Gusset overhang | 8 mm | How far the gusset's arc bulges into the corner between the arms; gussets end at the socket ends |
 | Screws | M3 | Countersunk screw (M2–M6) or none |
 | Screws per arm | 1 | One or two screws per socket |
+| Panel slot on … | Off | One switch per side face; only offered on straight connectors with arms |
+| Panel between … and … | Off | One switch per pair of perpendicular arms that can hold a panel; the gusset stays and forms the slot's outer side |
+| Panel thickness | Half the socket size | Panel thickness for the slots, or a custom value; capped at the stock size |
+| Slot depth | Half the stock size | How far the panel goes into the slot, or a custom value |
 | Show stock | Off | Shows the inserted stock as reference; it isn't printed |
+| Show panel | Off | Shows the panel in each slot as reference; it isn't printed |
 
 ## Sizing rules
 
@@ -81,6 +95,7 @@ The rules are specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) 
 | [customizer](openspec/specs/customizer/spec.md) | The parametric model, its parameters and publishing |
 | [target-constructions](openspec/specs/target-constructions/spec.md) | The constructions the kit must produce |
 | [cut-lengths](openspec/specs/cut-lengths/spec.md) | Where the stock ends and how to work out cut lengths |
+| [panel-slots](openspec/specs/panel-slots/spec.md) | Slots for a panel along the stock or between arms: where they apply, sizes and placement |
 
 Changes to the rules start as an OpenSpec change proposal in `openspec/changes`.
 
@@ -112,7 +127,7 @@ await Model("Corner") {
 }
 ```
 
-The building blocks (`Hub`, `Socket`, `ScrewHole`, `Gusset`) are public as
+The building blocks (`Hub`, `Socket`, `ScrewHole`, `Gusset`, `PanelSlot`) are public as
 well, for parts that aren't connectors.
 
 ## Building
@@ -126,6 +141,13 @@ swift test              # checks the sizing rules, dimensions, volumes and fit
 
 Open the 3MF file in [Cadova Viewer](https://github.com/tomasf/CadovaViewer), which reloads it
 whenever it's rebuilt, or in any slicer.
+
+Each component also has a preview, declared next to its code like `#Preview` in SwiftUI. The
+`Previews` target writes them to `Models/Previews/`; build a single one with its group path:
+
+```sh
+swift run Previews --model "Previews/Panel slot"
+```
 
 The customizer is published on GitHub Pages by the `Customizer` workflow on every push to
 `main`. To build it locally, install the Swift 6.4.0 toolchain from swift.org

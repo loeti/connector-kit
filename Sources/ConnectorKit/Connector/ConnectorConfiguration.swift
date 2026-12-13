@@ -15,6 +15,8 @@ public struct ConnectorConfiguration: Sendable {
     /// Stop inside a straight connector, used when all arms lie on one axis and the stock
     /// doesn't pass through.
     public var stopLip: StopLip
+    /// Panel slots on the outside of a straight connector.
+    public var panelSlots: PanelSlots
 
     public init(
         socket: SocketSpec,
@@ -24,7 +26,8 @@ public struct ConnectorConfiguration: Sendable {
         screwsPerArm: Int = 1,
         gussets: GussetStyle = .none,
         passThroughAxis: Axis3D? = nil,
-        stopLip: StopLip = StopLip(thickness: 1, protrusion: 0.5)
+        stopLip: StopLip = StopLip(thickness: 1, protrusion: 0.5),
+        panelSlots: PanelSlots = PanelSlots()
     ) {
         precondition(socket.stock.isSquare, "Connectors currently support square stock only")
         precondition(Set(arms.map(\.direction)).count == arms.count, "Each direction can have only one arm")
@@ -37,5 +40,6 @@ public struct ConnectorConfiguration: Sendable {
         self.gussets = gussets
         self.passThroughAxis = passThroughAxis
         self.stopLip = stopLip
+        self.panelSlots = panelSlots
     }
 }

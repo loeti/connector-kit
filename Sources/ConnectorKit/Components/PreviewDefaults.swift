@@ -10,8 +10,11 @@ package enum PreviewDefaults {
     package static let socketDepth = 25.0
     package static let screw = SocketScrew.countersunk(.m3)
 
-    package static var socketDimensions: SocketDimensions {
+    package static var socket: SocketSpec {
         SocketSpec(stock: Stock(size: 22), wallRule: WallRule(.outerSize(27)))
-            .dimensions(clearance: clearance)
+    }
+
+    package static var socketDimensions: SocketDimensions {
+        socket.dimensions(clearance: clearance)
     }
 }

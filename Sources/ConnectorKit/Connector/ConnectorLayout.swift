@@ -9,6 +9,7 @@ import Cadova
 /// - `ConnectorLayout+Gussets.swift`: gussets
 /// - `ConnectorLayout+CutLengths.swift`: where the stock ends, for cutting it to length
 /// - `ConnectorLayout+Stock.swift`: the inserted stock as reference geometry
+/// - `ConnectorLayout+PanelSlots.swift`: panel slots on straight connectors
 public struct ConnectorLayout: Sendable {
     public let configuration: ConnectorConfiguration
     public let dimensions: SocketDimensions
