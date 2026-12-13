@@ -26,14 +26,33 @@ and choosing whether the stock passes through, gives the
 
 Sizes are for 22 mm stock with the default parameters. Roof constructions follow later.
 
-Straight connectors (an extension, or a single arm as an adapter with stop) can also hold a
-panel lengthwise along the stock: a [panel slot](openspec/specs/panel-slots/spec.md) is a pair
-of walls on a side face, running along the whole connector. With the default parameters the
-slot takes a 13.5 mm panel, 11 mm deep. Corners and tees instead hold a panel in the corner
-between two arms, for a frame with an infill or the sides of a box: both arms get a slot flush
-with the outer side, where the gusset takes the place of the outer slot wall. Measured over the connectors, cut such
-a panel like the stock along its edges; a 1000 × 600 frame takes stocks of 946 and 546 and a
-946 × 546 panel. The reducing sleeve doesn't offer slots.
+### Panel slots
+
+Connectors can also hold panels, such as plywood sheets: a
+[panel slot](openspec/specs/panel-slots/spec.md) is a pair of walls on a socket face that the
+panel slides into. With the default parameters a slot takes a 13.5 mm panel, 11 mm deep.
+
+![An extension holding two panels at a box edge, a corner holding a frame infill, a tee holding two panels, and a three-way corner holding the three sides of a box](Images/panels.png)
+
+| Construction | Arms | Panels | Where the panels sit |
+|---|---|---|---|
+| Box edge | −X, +X | Panel slot on +Y and +Z | along the stock; two slots on neighbouring faces form a box corner with the stock inside |
+| Frame with an infill | +X, +Y | Panel between +X and +Y | in the corner between the arms, flush with the bottom |
+| Tee with two infills | −X, +X, +Y | Panel between −X and +Y, between +X and +Y | one panel in each corner |
+| Box corner | +X, +Y, +Z | all three "Panel between …" | the three sides of a box, flush with the outside |
+
+- **Along the stock:** straight connectors (an extension, or a single arm as an adapter with
+  stop) take slots on any side face, running along the whole connector. A single slot, or two on
+  opposite faces, is flush with the edge in the positive direction.
+- **Between arms:** any two perpendicular arms of a corner or tee can hold a panel. Both arms get
+  a slot on the outer side, where the gusset sits; the gusset takes the place of the outer slot
+  walls. If the third axis has arms in both directions, the panel sits on the − side.
+- **Screws:** a screw on a slotted face is centered in the slot, so it can be driven before the
+  panel goes in. Screws stay off the outer sides, where gussets and corner panels sit flush.
+- **Cut lengths:** measured over the connectors, cut a panel between arms like the stock along
+  its edges. A 1000 × 600 frame takes stocks of 946 and 546 and a 946 × 546 panel.
+
+The reducing sleeve doesn't offer slots.
 
 ## Cut lengths
 
@@ -71,7 +90,7 @@ values for the current parameters, and the rules are specified in
 | Screws | M3 | Countersunk screw (M2–M6) or none |
 | Screws per arm | 1 | One or two screws per socket |
 | Panel slot on … | Off | One switch per side face; only offered on straight connectors with arms |
-| Panel between … and … | Off | One switch per pair of perpendicular arms that can hold a panel; the gusset stays and forms the slot's outer side |
+| Panel between … and … | Off | One switch per pair of perpendicular arms on corners and tees; the gusset forms the slot's outer side |
 | Panel thickness | Half the socket size | Panel thickness for the slots, or a custom value; capped at the stock size |
 | Slot depth | Half the stock size | How far the panel goes into the slot, or a custom value |
 | Show stock | Off | Shows the inserted stock as reference; it isn't printed |
@@ -104,7 +123,7 @@ Changes to the rules start as an OpenSpec change proposal in `openspec/changes`.
 Add the package to your own Cadova project:
 
 ```swift
-.package(url: "https://github.com/loeti/connector-kit.git", branch: "main")
+.package(url: "https://github.com/loeti/connector-kit.git", from: "0.1.0")
 ```
 
 and build a connector from a configuration:
