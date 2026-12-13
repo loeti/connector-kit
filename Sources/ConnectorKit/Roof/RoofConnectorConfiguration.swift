@@ -1,0 +1,96 @@
+import Cadova
+
+/// Which of the two roof connectors to build.
+public enum RoofConnectorKind: Sendable, Hashable {
+    /// Two rafters meeting at the ridge, with the ridge beam along Y.
+    case ridge
+    /// One rafter rising towards −X from the eave, with the eave beam along Y.
+    case eave
+}
+
+/// What an eave connector rests on. All supports put the eave connector's hub on the height of the
+/// top of the box's corner connectors, so every eave connector of a roof sits at the same height.
+public enum EaveSupport: Sendable, Hashable {
+    /// Nothing below the hub, for an eave connector carried by the eave beam alone.
+    case none
+    /// A channel over the box's top stock, between the corners.
+    case saddle(SaddleOptions)
+    /// Walls around the two outer faces of a box's top corner connector, so a gable sits flush with
+    /// the box's end.
+    case cornerShoe(CornerShoeOptions)
+}
+
+/// Corner shoe of an eave connector that stands on a box's top corner connector.
+public struct CornerShoeOptions: Sendable, Hashable {
+    /// The box end the gable is at, in the eave connector's own frame: `.minY` or `.maxY`. The
+    /// shoe's second wall goes on that side; the first one is always on +X, the outside of the box.
+    public var gableSide: DirectionalAxis<D3>
+    /// How far the shoe's walls reach down, or `nil` for the rule's default: half the stock size.
+    public var depth: Double?
+
+    public init(gableSide: DirectionalAxis<D3>, depth: Double? = nil) {
+        precondition(gableSide.axis == .y, "The gable is at a box end along Y")
+        self.gableSide = gableSide
+        self.depth = depth
+    }
+}
+
+/// Saddle under an eave connector, which sits over the box's top stock.
+public struct SaddleOptions: Sendable, Hashable {
+    /// How far the saddle reaches down over the box's stock, or `nil` for the rule's default:
+    /// half the stock size.
+    public var depth: Double?
+    /// Whether a screw through the outer saddle wall fixes the roof to the box.
+    public var hasScrew: Bool
+
+    public init(depth: Double? = nil, hasScrew: Bool = false) {
+        self.depth = depth
+        self.hasScrew = hasScrew
+    }
+}
+
+/// What a roof connector for a gable roof should look like. Roof connectors use the box
+/// connectors' coordinates: the hub at the origin, +Z up, the beams along Y and the rafters in the
+/// XZ plane. The printed part depends only on the pitch, not on the roof width.
+public struct RoofConnectorConfiguration: Sendable {
+    /// Roof pitches a roof connector can be built for. Below 15° a roof sheds water poorly; above
+    /// 60° the ridge's stop distance grows quickly and the part gets tall.
+    public static let pitchRange: ClosedRange<Angle> = 15°...60°
+
+    public var kind: RoofConnectorKind
+    public var socket: SocketSpec
+    public var socketDepth: Double
+    /// Angle between a rafter and the horizontal.
+    public var pitch: Angle
+    /// Beam arms along Y: `.minY`, `.maxY` or both. A gable has one, an intermediate rafter both.
+    public var beamArms: [DirectionalAxis<D3>]
+    /// What an eave connector rests on; ignored on a ridge connector.
+    public var support: EaveSupport
+    public var screw: SocketScrew?
+    public var screwsPerArm: Int
+
+    public init(
+        kind: RoofConnectorKind,
+        socket: SocketSpec,
+        socketDepth: Double,
+        pitch: Angle,
+        beamArms: [DirectionalAxis<D3>] = [.minY, .maxY],
+        support: EaveSupport = .none,
+        screw: SocketScrew? = nil,
+        screwsPerArm: Int = 1
+    ) {
+        precondition(socket.stock.isSquare, "Roof connectors support square stock only")
+        precondition(Self.pitchRange.contains(pitch), "The roof pitch must be between 15° and 60°")
+        precondition(beamArms.allSatisfy { $0.axis == .y }, "Beam arms run along Y")
+        precondition(Set(beamArms).count == beamArms.count, "Each direction can have only one beam arm")
+        precondition(screwsPerArm >= 0, "The number of screws can't be negative")
+        self.kind = kind
+        self.socket = socket
+        self.socketDepth = socketDepth
+        self.pitch = pitch
+        self.beamArms = beamArms
+        self.support = support
+        self.screw = screw
+        self.screwsPerArm = screwsPerArm
+    }
+}

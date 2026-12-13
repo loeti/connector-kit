@@ -24,7 +24,7 @@ and choosing whether the stock passes through, gives the
 | Corner with two stocks | +X, +Y | | 52 × 52 × 27 |
 | Corner with three stocks | +X, +Y, +Z | | 52 × 52 × 52 |
 
-Sizes are for 22 mm stock with the default parameters. Roof constructions follow later.
+Sizes are for 22 mm stock with the default parameters.
 
 ### Panel slots
 
@@ -53,6 +53,36 @@ panel slides into. With the default parameters a slot takes a 13.5 mm panel, 11 
   its edges. A 1000 × 600 frame takes stocks of 946 and 546 and a 946 × 546 panel.
 
 The reducing sleeve doesn't offer slots.
+
+### Gable roof
+
+A box can carry a removable gable roof. Set "Connector type" to a ridge or an eave connector;
+the [roof connectors](openspec/specs/roof-connectors/spec.md) take the rafters at the roof pitch,
+15° to 60°, and the ridge and eave beams along the box's length.
+
+![A box with walls and a gable roof, a ridge connector, an eave connector with a saddle, and an eave connector with a corner shoe](Images/roof.png)
+
+| Connector | Joins | Rests on |
+|---|---|---|
+| Ridge connector | two rafters at the ridge, and the ridge beam (one arm at a gable, two in between) | the rafters |
+| Eave connector with a saddle | a rafter and the eave beam | a channel over the box's top stock, between the corners |
+| Eave connector with a corner shoe | a gable rafter and the eave beam | the flat top of a box's top corner, with walls around its two outer faces |
+
+- **Removable:** saddle and corner shoe hold the roof without screws, so it lifts off. A screw
+  through the outer saddle wall can fix it.
+- **Gables flush with the box:** the corner shoe puts the gable rafters right above the box's top
+  corners. Set "Gable side" to the box end the gable is at: each roof needs two corner-shoe
+  connectors for −Y and two for +Y. The same eave connector, turned 180°, fits the other eave.
+- **One height:** every eave connector's hub stands at the height of the corners' top, so gables
+  on corner shoes and intermediate rafters on saddles line up.
+- **Intermediate rafters** go anywhere along the box on saddles, for example around a vent in a
+  greenhouse roof.
+- **Print orientation:** print the ridge connector upside down, on its flat top, and an eave
+  connector on its outer side (+X), where hub, beam sockets and saddle wall form one face.
+
+For a box 600 mm wide over its outside at 30°, cut the rafters to 303.8 mm; the roof rises
+192.4 mm above the box's corners. The customizer shows these values for the current pitch and
+box width.
 
 ## Cut lengths
 
@@ -93,6 +123,13 @@ values for the current parameters, and the rules are specified in
 | Panel between … and … | Off | One switch per pair of perpendicular arms on corners and tees; the gusset forms the slot's outer side |
 | Panel thickness | Half the socket size | Panel thickness for the slots, or a custom value; capped at the stock size |
 | Slot depth | Half the stock size | How far the panel goes into the slot, or a custom value |
+| Connector type | Box connector | Box, ridge or eave connector; the parameters below "Outer size" apply to box connectors, the roof parameters to ridge and eave connectors |
+| Roof pitch | 30° | Angle of the rafters, 15° to 60° |
+| Ridge/Eave beam towards ±Y | Both on | Beam arms of a roof connector; switch one off at a gable |
+| Eave support | Saddle | Saddle, corner shoe or none |
+| Saddle depth / Saddle screw | Half the stock size / Off | How far the saddle reaches down over the box's stock, and an optional screw through its outer wall |
+| Gable side / Shoe depth | −Y / Half the stock size | The box end of the gable for a corner shoe, and how far its walls reach down |
+| Box width | 600 mm | Outer width of the box, only for the rafter cut length in the description |
 | Show stock | Off | Shows the inserted stock as reference; it isn't printed |
 | Show panel | Off | Shows the panel in each slot as reference; it isn't printed |
 
@@ -115,6 +152,7 @@ The rules are specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) 
 | [target-constructions](openspec/specs/target-constructions/spec.md) | The constructions the kit must produce |
 | [cut-lengths](openspec/specs/cut-lengths/spec.md) | Where the stock ends and how to work out cut lengths |
 | [panel-slots](openspec/specs/panel-slots/spec.md) | Slots for a panel along the stock or between arms: where they apply, sizes and placement |
+| [roof-connectors](openspec/specs/roof-connectors/spec.md) | Ridge and eave connectors, pitch, saddle and corner shoe |
 
 Changes to the rules start as an OpenSpec change proposal in `openspec/changes`.
 
@@ -146,8 +184,26 @@ await Model("Corner") {
 }
 ```
 
-The building blocks (`Hub`, `Socket`, `ScrewHole`, `Gusset`, `PanelSlot`) are public as
-well, for parts that aren't connectors.
+Roof connectors work the same way, with `RoofConnectorConfiguration` and `RoofConnector`:
+
+```swift
+let gableEave = RoofConnectorConfiguration(
+    kind: .eave,
+    socket: SocketSpec(stock: Stock(size: 22), wallRule: WallRule(.outerSize(27))),
+    socketDepth: 25,
+    pitch: 30°,
+    beamArms: [.maxY],
+    support: .cornerShoe(CornerShoeOptions(gableSide: .minY))
+)
+
+await Model("Gable eave") {
+    RoofConnector(gableEave)
+        .withTolerance(0.2)
+}
+```
+
+The building blocks (`Hub`, `Socket`, `ScrewHole`, `Gusset`, `PanelSlot`, `Saddle`,
+`CornerShoe`) are public as well, for parts that aren't connectors.
 
 ## Building
 
