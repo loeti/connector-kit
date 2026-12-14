@@ -46,13 +46,28 @@ public struct RoofPanels: Sendable, Hashable {
     public var panelThickness: Double?
     /// Slot depth, or `nil` for the rule's default: half the stock size.
     public var slotDepth: Double?
+    /// Thickness of the roof panels, overriding ``panelThickness`` for them only, or `nil`.
+    /// Also capped at the stock size.
+    public var roofPanelThickness: Double?
+    /// Thickness of the gable panel, overriding ``panelThickness`` for it only, or `nil`, such as
+    /// a gable wall thinner than the roof skin. Also capped at the stock size.
+    public var gablePanelThickness: Double?
 
-    public init(roofPanels: Bool = false, gableSide: DirectionalAxis<D3>? = nil, panelThickness: Double? = nil, slotDepth: Double? = nil) {
+    public init(
+        roofPanels: Bool = false,
+        gableSide: DirectionalAxis<D3>? = nil,
+        panelThickness: Double? = nil,
+        slotDepth: Double? = nil,
+        roofPanelThickness: Double? = nil,
+        gablePanelThickness: Double? = nil
+    ) {
         precondition(gableSide == nil || gableSide?.axis == .y, "The gable is at a box end along Y")
         self.roofPanels = roofPanels
         self.gableSide = gableSide
         self.panelThickness = panelThickness
         self.slotDepth = slotDepth
+        self.roofPanelThickness = roofPanelThickness
+        self.gablePanelThickness = gablePanelThickness
     }
 
     /// Whether any panel is held.

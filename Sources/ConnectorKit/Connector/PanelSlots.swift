@@ -15,19 +15,30 @@ public struct PanelSlots: Sendable, Hashable {
     /// How far the walls stand out of the face (the slot depth), or `nil` for the rule's
     /// default: half the stock size.
     public var wallHeight: Double?
-    
+    /// Thickness of the panel on a face, overriding ``panelThickness`` for that face only, such as
+    /// a thinner wall next to a thicker one. Also capped at the stock size. Faces without a slot
+    /// are ignored.
+    public var faceThicknesses: [DirectionalAxis<D3>: Double]
+    /// Thickness of the panel between a pair of arms, overriding ``panelThickness`` for that panel
+    /// only, such as a thick floor with thinner walls. Also capped at the stock size. Pairs
+    /// without a panel are ignored.
+    public var betweenArmsThicknesses: [ArmPair: Double]
+
     public init(
         faces: [DirectionalAxis<D3>] = [],
         betweenArms: [ArmPair] = [],
         panelThickness: Double? = nil,
-        wallHeight: Double? = nil
+        wallHeight: Double? = nil,
+        faceThicknesses: [DirectionalAxis<D3>: Double] = [:],
+        betweenArmsThicknesses: [ArmPair: Double] = [:]
     ) {
         self.faces = faces
         self.betweenArms = betweenArms
         self.panelThickness = panelThickness
         self.wallHeight = wallHeight
+        self.faceThicknesses = faceThicknesses
+        self.betweenArmsThicknesses = betweenArmsThicknesses
     }
-   
 }
 
 /// Two perpendicular arm directions, without an order: the pair +X/+Y is the same as +Y/+X.

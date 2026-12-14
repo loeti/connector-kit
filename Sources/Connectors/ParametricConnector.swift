@@ -137,6 +137,7 @@ struct ConnectorParameters: Sendable {
     static func roofPanels(support: EaveSupport) -> RoofPanels {
         @Parameter("Roof panels", description: "Slots on the rafter faces towards a beam arm hold the roof panels between the rafters, flush with the outer side")
         var roofPanels = false
+        let roofPanelThickness = roofPanels ? thicknessOverride("Roof panel thickness", custom: "Custom roof panel thickness") : nil
 
         var gableSide: DirectionalAxis<D3>?
         if case .cornerShoe(let shoe) = support {
@@ -149,7 +150,15 @@ struct ConnectorParameters: Sendable {
             gableSide = side.direction
         }
         guard roofPanels || gableSide != nil else { return RoofPanels() }
-        return RoofPanels(roofPanels: roofPanels, gableSide: gableSide, panelThickness: panelThickness, slotDepth: panelSlotDepth)
+        let gablePanelThickness = gableSide != nil ? thicknessOverride("Gable panel thickness", custom: "Custom gable panel thickness") : nil
+        return RoofPanels(
+            roofPanels: roofPanels,
+            gableSide: gableSide,
+            panelThickness: panelThickness,
+            slotDepth: panelSlotDepth,
+            roofPanelThickness: roofPanelThickness,
+            gablePanelThickness: gablePanelThickness
+        )
     }
 
     static func eaveSupport(hasScrews: Bool) -> EaveSupport {
@@ -249,40 +258,37 @@ struct ConnectorParameters: Sendable {
         guard let axis = armSet.straightAxis else { return cornerPanels(arms: armSet) }
 
         var faces: [DirectionalAxis<D3>] = []
-        if axis != .x {
-            @Parameter("Panel slot on +X") var positiveX = false
-            @Parameter("Panel slot on −X") var negativeX = false
-            if positiveX { faces.append(.maxX) }
-            if negativeX { faces.append(.minX) }
-        }
-        if axis != .y {
-            @Parameter("Panel slot on +Y") var positiveY = false
-            @Parameter("Panel slot on −Y") var negativeY = false
-            if positiveY { faces.append(.maxY) }
-            if negativeY { faces.append(.minY) }
-        }
-        if axis != .z {
-            @Parameter("Panel slot on +Z") var positiveZ = false
-            @Parameter("Panel slot on −Z") var negativeZ = false
-            if positiveZ { faces.append(.maxZ) }
-            if negativeZ { faces.append(.minZ) }
+        var thicknesses: [DirectionalAxis<D3>: Double] = [:]
+        let sideFaces: [DirectionalAxis<D3>] = [.maxX, .minX, .maxY, .minY, .maxZ, .minZ].filter { $0.axis != axis }
+        for face in sideFaces {
+            @Parameter("Panel slot on \(name(of: face))") var holdsPanel = false
+            guard holdsPanel else { continue }
+            faces.append(face)
+            // Its own thickness right after its switch, so it is only offered for a slot that exists
+            thicknesses[face] = thicknessOverride(
+                "Thickness of panel on \(name(of: face))",
+                custom: "Custom thickness of panel on \(name(of: face))"
+            )
         }
         guard !faces.isEmpty else { return PanelSlots() }
 
-        return PanelSlots(faces: faces, panelThickness: panelThickness, wallHeight: panelSlotDepth)
+        return PanelSlots(faces: faces, panelThickness: panelThickness, wallHeight: panelSlotDepth, faceThicknesses: thicknesses)
     }
 
     /// One switch per pair of perpendicular arms that can hold a panel between them.
     static func cornerPanels(arms: ArmSet) -> PanelSlots {
         var pairs: [ArmPair] = []
+        var thicknesses: [ArmPair: Double] = [:]
         for pair in arms.panelPairs {
-            let label = "Panel between \(name(of: pair.first)) and \(name(of: pair.second))"
-            @Parameter(label, description: "A panel in the corner between these arms, flush with the outer side, resting on the gusset if there is one. Measured over the connectors, cut the panel like the stock along its edges.")
+            let between = "between \(name(of: pair.first)) and \(name(of: pair.second))"
+            @Parameter("Panel \(between)", description: "A panel in the corner between these arms, flush with the outer side, resting on the gusset if there is one. Measured over the connectors, cut the panel like the stock along its edges.")
             var holdsPanel = false
-            if holdsPanel { pairs.append(pair) }
+            guard holdsPanel else { continue }
+            pairs.append(pair)
+            thicknesses[pair] = thicknessOverride("Thickness of panel \(between)", custom: "Custom thickness of panel \(between)")
         }
         guard !pairs.isEmpty else { return PanelSlots() }
-        return PanelSlots(betweenArms: pairs, panelThickness: panelThickness, wallHeight: panelSlotDepth)
+        return PanelSlots(betweenArms: pairs, panelThickness: panelThickness, wallHeight: panelSlotDepth, betweenArmsThicknesses: thicknesses)
     }
 
     static func name(of direction: DirectionalAxis<D3>) -> String {
@@ -297,6 +303,17 @@ struct ConnectorParameters: Sendable {
         guard sizing == .custom else { return nil }
 
         @Parameter("Custom panel thickness", in: 0.5...100, step: 0.5, unit: "mm", description: "At most the stock size; a thicker value is capped, so the slot never gets wider than the socket face")
+        var thickness = 13.5
+        return thickness
+    }
+
+    /// The thickness of one panel: `nil` for the shared panel thickness, or its own value.
+    static func thicknessOverride(_ label: String, custom customLabel: String) -> Double? {
+        @Parameter(label, description: "This panel's thickness, if it differs from the others, such as a thicker floor with thinner walls")
+        var choice = PanelThicknessOverride.sameAsPanels
+        guard choice == .custom else { return nil }
+
+        @Parameter(customLabel, in: 0.5...100, step: 0.5, unit: "mm", description: "At most the stock size; a thicker value is capped, so the slot never gets wider than the socket face")
         var thickness = 13.5
         return thickness
     }
@@ -500,6 +517,18 @@ enum PanelThicknessSizing: String, ParameterChoice {
     var displayName: String {
         switch self {
         case .halfSocket: "Half the socket size"
+        case .custom: "Custom"
+        }
+    }
+}
+
+enum PanelThicknessOverride: String, ParameterChoice {
+    case sameAsPanels
+    case custom
+
+    var displayName: String {
+        switch self {
+        case .sameAsPanels: "Same as panels"
         case .custom: "Custom"
         }
     }

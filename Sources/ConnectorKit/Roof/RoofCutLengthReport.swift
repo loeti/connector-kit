@@ -20,10 +20,10 @@ public struct RoofCutLengthReport: Sendable {
         ]
         let panels = layout.configuration.panels
         if panels.roofPanels {
-            lines.append("Roof panels: \(format(layout.roofPanelLength(boxWidth: boxWidth))) mm along the rafters; across them, cut each panel like the beams between its rafter pairs. The slots take panels \(format(layout.panelSizing.panelThickness)) mm thick.")
+            lines.append("Roof panels: \(format(layout.roofPanelLength(boxWidth: boxWidth))) mm along the rafters; across them, cut each panel like the beams between its rafter pairs. The slots take panels \(format(layout.roofPanelSizing.panelThickness)) mm thick.")
         }
         if panels.gableSide != nil {
-            lines.append("Gable panel: a pentagon \(format(layout.gablePanelBase(boxWidth: boxWidth))) mm across its base and \(format(layout.gablePanelHeight(boxWidth: boxWidth))) mm high, with vertical edges of \(format(layout.gablePanelEdge)) mm at the eaves and its sloped edges along the rafters.")
+            lines.append("Gable panel: a pentagon \(format(layout.gablePanelBase(boxWidth: boxWidth))) mm across its base and \(format(layout.gablePanelHeight(boxWidth: boxWidth))) mm high, with vertical edges of \(format(layout.gablePanelEdge)) mm at the eaves and its sloped edges along the rafters. The slots take a panel \(format(layout.gablePanelSizing.panelThickness)) mm thick.")
         }
         return lines.joined(separator: "\n")
     }

@@ -1,7 +1,7 @@
 import Cadova
 import ConnectorKit
 
-/// A box of 600 × 800 × 400 over its outside, with walls on the bottom and the four sides, and a
+/// A box of 600 × 800 × 400 over its outside, with a thick floor, thinner walls on the four sides, and a
 /// removable gable roof at 30°: the gables stand on corner shoes on the box's top corners, flush with
 /// the box ends, and one intermediate rafter pair in the middle sits on saddles. Roof panels fill
 /// the fields between the rafters and gable walls close the ends. Stock, walls and panels are
@@ -15,6 +15,7 @@ enum BoxWithRoof {
     static let height = 400.0
     static let pitch: Angle = 30°
     static let wallThickness = 6.0
+    static let floorThickness = 12.0
 
     @GeometryBuilder3D
     static var preview: any Geometry3D {
@@ -58,14 +59,15 @@ enum BoxWithRoof {
         }
     }
 
-    /// Corner with its arms pointing into the box; it holds the bottom (bottom corners only) and
-    /// the two side walls.
+    /// Corner with its arms pointing into the box; it holds the floor (bottom corners only), thicker
+    /// than the two side walls it also holds.
     static func corner(sx: Double, sy: Double, isTop: Bool) -> any Geometry3D {
         let x: DirectionalAxis<D3> = sx > 0 ? .minX : .maxX
         let y: DirectionalAxis<D3> = sy > 0 ? .minY : .maxY
         let z: DirectionalAxis<D3> = isTop ? .minZ : .maxZ
+        let floor = ArmPair(x, y)
         var pairs = [ArmPair(x, z), ArmPair(y, z)]
-        if !isTop { pairs.append(ArmPair(x, y)) }
+        if !isTop { pairs.append(floor) }
 
         let configuration = ConnectorConfiguration(
             socket: socket,
@@ -73,7 +75,7 @@ enum BoxWithRoof {
             arms: [Arm(x), Arm(y), Arm(z)],
             screw: PreviewDefaults.screw,
             gussets: .quarterDisc(overhang: 8),
-            panelSlots: PanelSlots(betweenArms: pairs, panelThickness: wallThickness)
+            panelSlots: PanelSlots(betweenArms: pairs, panelThickness: wallThickness, betweenArmsThicknesses: [floor: floorThickness])
         )
         return Connector(configuration)
             .translated(x: sx * stockX, y: sy * stockY, z: isTop ? topZ : bottomZ)
@@ -116,7 +118,7 @@ enum BoxWithRoof {
         sign > 0 ? start...(start + length) : (start - length)...start
     }
 
-    /// Bottom and side walls, cut like the stock along their edges and resting in the corner slots,
+    /// Floor and side walls, cut like the stock along their edges and resting in the corner slots,
     /// their outer face half the clearance inside the outer slot wall.
     static var walls: any Geometry3D {
         let dimensions = PreviewDefaults.socketDimensions
@@ -125,9 +127,9 @@ enum BoxWithRoof {
         let alongY = stockY - hub / 2
         let z = (bottomZ + hub / 2)...(topZ - hub / 2)
 
-        // Bottom
+        // Floor
         var pieces: [any Geometry3D] = [
-            box(x: -alongX...alongX, y: -alongY...alongY, z: span(from: bottomZ - outer, length: wallThickness, sign: 1))
+            box(x: -alongX...alongX, y: -alongY...alongY, z: span(from: bottomZ - outer, length: floorThickness, sign: 1))
         ]
         for s in [-1.0, 1.0] {
             // Front and back, left and right: from the outer face inwards

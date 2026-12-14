@@ -51,6 +51,11 @@ panel slides into. With the default parameters a slot takes a 13.5 mm panel, 11 
   panel goes in. Screws stay off the outer sides, where gussets and corner panels sit flush.
 - **Cut lengths:** measured over the connectors, cut a panel between arms like the stock along
   its edges. A 1000 × 600 frame takes stocks of 946 and 546 and a 946 × 546 panel.
+- **Thickness per panel:** each panel can have its own thickness, such as a thick floor with
+  thinner walls. "Thickness of panel …" next to each switched-on slot or panel keeps "Same as
+  panels" or takes its own value. The outer wall stays flush with the outside, so only the inner
+  wall moves: an 18 mm floor in a box corner with 13.5 mm walls gets an 18.2 mm slot, its walls
+  still flush with the bottom.
 
 The reducing sleeve doesn't offer slots.
 
@@ -85,7 +90,8 @@ the [roof connectors](openspec/specs/roof-connectors/spec.md) take the rafters a
   closes the gable, 2.5 mm inside the box end. The eave connectors get a foot under the panel's
   lower corners, so the gable wall lifts off with the roof. On a corner shoe the gable side is the
   shoe's.
-  Panel thickness and slot depth are shared with the box panel slots.
+  Panel thickness and slot depth are shared with the box panel slots; "Roof panel thickness" and
+  "Gable panel thickness" can give each its own, such as a gable wall thinner than the roof skin.
 - **Print orientation:** print the ridge connector upside down, on its flat top, and an eave
   connector on its outer side (+X), where hub, beam sockets and saddle wall form one face.
 
@@ -133,6 +139,7 @@ values for the current parameters, and the rules are specified in
 | Panel slot on … | Off | One switch per side face; only offered on straight connectors with arms |
 | Panel between … and … | Off | One switch per pair of perpendicular arms on corners and tees; the gusset forms the slot's outer side |
 | Panel thickness | Half the socket size | Panel thickness for the slots of box and roof connectors, or a custom value; capped at the stock size |
+| Thickness of panel … | Same as panels | One per switched-on slot or panel between arms: the shared panel thickness, or a custom value for this panel only; capped at the stock size |
 | Slot depth | Half the stock size | How far the panel goes into the slot, or a custom value |
 | Connector type | Box connector | Box, ridge or eave connector; the parameters below "Outer size" apply to box connectors, the roof parameters to ridge and eave connectors |
 | Roof pitch | 30° | Angle of the rafters, 15° to 60° |
@@ -142,6 +149,7 @@ values for the current parameters, and the rules are specified in
 | Gable side / Shoe depth | −Y / Half the stock size | The box end of the gable for a corner shoe, and how far its walls reach down |
 | Roof panels | Off | Slots for the roof panels on the rafter faces towards a beam arm |
 | Gable panel | None | Slot for the gable wall under the rafters on −Y or +Y; a switch on a corner shoe, which sets the side |
+| Roof panel thickness / Gable panel thickness | Same as panels | While roof panels or a gable panel are on: the shared panel thickness, or a custom value for these panels only |
 | Box width | 600 mm | Outer width of the box, only for the rafter cut length in the description |
 | Show stock | Off | Shows the inserted stock as reference; it isn't printed |
 | Show panel | Off | Shows the panel in each slot as reference; it isn't printed |

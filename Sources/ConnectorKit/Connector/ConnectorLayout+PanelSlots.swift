@@ -22,15 +22,16 @@ public extension ConnectorLayout {
         let faces = configuration.panelSlots.faces.filter { $0.axis != axis && seen.insert($0).inserted }
 
         return faces.map { face in
-            PanelSlot(
+            let sizing = panelSizing(for: face)
+            return PanelSlot(
                 face: face,
                 flushEdge: Self.outsideEdge(of: face, among: faces, stockAxis: axis),
                 length: extent(along: axis),
                 faceDistance: dimensions.outerWidth / 2,    // Square stock: faces and edges
                 edgeDistance: dimensions.outerWidth / 2,    // are equally far from the axis
-                slotWidth: panelThickness + dimensions.clearance,
-                wallThickness: dimensions.wallThickness,
-                wallHeight: panelSlotDepth
+                slotWidth: sizing.slotWidth,
+                wallThickness: sizing.wallThickness,
+                wallHeight: sizing.slotDepth
             )
         }
     }
@@ -52,6 +53,7 @@ public extension ConnectorLayout {
         
         return cornerPanelPairs.flatMap { pair -> [PanelSlot] in
             let side = cornerSide(for: pair)
+            let sizing = panelSizing(for: pair)
             return [(pair.first, pair.second), (pair.second, pair.first)].map { arm, towards in
                 let hubFace = arm.sign * hubLength(along: arm.axis) / 2
                 return PanelSlot(
@@ -60,9 +62,9 @@ public extension ConnectorLayout {
                     length: arm.span(from: hubFace, length: configuration.socketDepth),
                     faceDistance: dimensions.outerWidth / 2,
                     edgeDistance: dimensions.outerWidth / 2,
-                    slotWidth: panelThickness + dimensions.clearance,
-                    wallThickness: dimensions.wallThickness,
-                    wallHeight: panelSlotDepth,
+                    slotWidth: sizing.slotWidth,
+                    wallThickness: sizing.wallThickness,
+                    wallHeight: sizing.slotDepth,
                     drawsOuterWall: !braced.contains(pair)
                 )
             }
@@ -117,17 +119,30 @@ public extension ConnectorLayout {
         slot.flushEdge.sign * (slot.edgeDistance - slot.wallThickness - slot.slotWidth / 2)
     }
 
-    /// Panel and slot sizes from the shared panel sizing rules.
+    /// Panel and slot sizes from the shared panel sizing rules, for a panel without its own
+    /// thickness.
     var panelSizing: PanelSizing {
-        PanelSizing(
-            dimensions: dimensions,
-            panelThickness: configuration.panelSlots.panelThickness,
-            slotDepth: configuration.panelSlots.wallHeight
-        )
+        panelSizing(thickness: configuration.panelSlots.panelThickness)
     }
 
-    /// Panel thickness that applies: half the socket's outer size unless set, never more than the
-    /// stock size, so the slot is never wider than the face.
+    /// Rule: the panel on a face uses its own thickness if set, the shared one otherwise; the cap
+    /// applies either way.
+    func panelSizing(for face: DirectionalAxis<D3>) -> PanelSizing {
+        panelSizing(thickness: configuration.panelSlots.faceThicknesses[face] ?? configuration.panelSlots.panelThickness)
+    }
+
+    /// Rule: the panel between a pair of arms uses its own thickness if set, the shared one
+    /// otherwise; the cap applies either way.
+    func panelSizing(for pair: ArmPair) -> PanelSizing {
+        panelSizing(thickness: configuration.panelSlots.betweenArmsThicknesses[pair] ?? configuration.panelSlots.panelThickness)
+    }
+
+    private func panelSizing(thickness: Double?) -> PanelSizing {
+        PanelSizing(dimensions: dimensions, panelThickness: thickness, slotDepth: configuration.panelSlots.wallHeight)
+    }
+
+    /// Shared panel thickness that applies: half the socket's outer size unless set, never more
+    /// than the stock size, so the slot is never wider than the face.
     var panelThickness: Double { panelSizing.panelThickness }
 
     /// Slot depth that applies: half the stock size unless set.
@@ -157,7 +172,7 @@ public extension ConnectorLayout {
 
             return BoundingBox3D { boxAxis in
                 switch boxAxis {
-                case slot.flushEdge.axis: slot.flushEdge.opposite.span(from: start, length: panelThickness)
+                case slot.flushEdge.axis: slot.flushEdge.opposite.span(from: start, length: panelSizing(for: slot.face).panelThickness)
                 case slot.face.axis: slot.face.span(from: slot.face.sign * slot.faceDistance, length: height)
                 default: along
                 }
@@ -179,7 +194,7 @@ public extension ConnectorLayout {
                 case pair.second.axis:
                     pair.second.span(from: pair.second.sign * hubLength(along: axis) / 2, length: length)
                 default:
-                    side.opposite.span(from: start, length: panelThickness)
+                    side.opposite.span(from: start, length: panelSizing(for: pair).panelThickness)
                 }
             }.solid
         }

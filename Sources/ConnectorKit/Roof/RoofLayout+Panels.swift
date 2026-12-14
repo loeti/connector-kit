@@ -6,13 +6,25 @@ import Cadova
 /// rotation, and rotated about Y together with the socket. In that frame local +Z is the roof's
 /// outer side for every rafter.
 public extension RoofLayout {
-    /// Panel and slot sizes from the shared panel sizing rules.
+    /// Panel and slot sizes from the shared panel sizing rules, for the shared panel thickness.
     var panelSizing: PanelSizing {
-        PanelSizing(
-            dimensions: dimensions,
-            panelThickness: configuration.panels.panelThickness,
-            slotDepth: configuration.panels.slotDepth
-        )
+        panelSizing(thickness: configuration.panels.panelThickness)
+    }
+
+    /// Rule: the roof panels use their own thickness if set, the shared one otherwise; the cap
+    /// applies either way.
+    var roofPanelSizing: PanelSizing {
+        panelSizing(thickness: configuration.panels.roofPanelThickness ?? configuration.panels.panelThickness)
+    }
+
+    /// Rule: the gable panel uses its own thickness if set, the shared one otherwise; the cap
+    /// applies either way.
+    var gablePanelSizing: PanelSizing {
+        panelSizing(thickness: configuration.panels.gablePanelThickness ?? configuration.panels.panelThickness)
+    }
+
+    private func panelSizing(thickness: Double?) -> PanelSizing {
+        PanelSizing(dimensions: dimensions, panelThickness: thickness, slotDepth: configuration.panels.slotDepth)
     }
 
     /// Rule: the gable side is chosen explicitly; an eave connector on a corner shoe uses the
@@ -38,15 +50,16 @@ public extension RoofLayout {
     /// two walls: from the inner wall to the outer face.
     var roofSlotRange: ClosedRange<Double> {
         let half = dimensions.outerWidth / 2
-        let sizing = panelSizing
+        let sizing = roofPanelSizing
         return (half - 2 * sizing.wallThickness - sizing.slotWidth)...half
     }
 
     /// Range across a rafter's outer side taken by the roof panel: half the clearance inside the
     /// outer wall, then the panel thickness further in.
     var roofPanelRange: ClosedRange<Double> {
-        let outer = dimensions.outerWidth / 2 - panelSizing.wallThickness - dimensions.clearance / 2
-        return (outer - panelSizing.panelThickness)...outer
+        let sizing = roofPanelSizing
+        let outer = dimensions.outerWidth / 2 - sizing.wallThickness - dimensions.clearance / 2
+        return (outer - sizing.panelThickness)...outer
     }
 
     /// Rule: a roof panel slot starts where its walls clear the beam socket's outline, the square
@@ -114,7 +127,7 @@ public extension RoofLayout {
     /// roof's outer side, from where it clears the beam socket to the socket end.
     func roofPanelSlots(for rafter: Rafter) -> [PanelSlot] {
         let half = dimensions.outerWidth / 2
-        let sizing = panelSizing
+        let sizing = roofPanelSizing
         return roofPanelFaces.map { face in
             PanelSlot(
                 face: face,
@@ -134,7 +147,7 @@ public extension RoofLayout {
     func gableSlot(for rafter: Rafter) -> PanelSlot? {
         guard let side = gableSide else { return nil }
         let half = dimensions.outerWidth / 2
-        let sizing = panelSizing
+        let sizing = gablePanelSizing
         return PanelSlot(
             face: .minZ,
             flushEdge: side,
@@ -154,7 +167,7 @@ public extension RoofLayout {
     var gableFoot: (any Geometry3D)? {
         guard configuration.kind == .eave, let side = gableSide else { return nil }
         let half = hubSize / 2
-        let sizing = panelSizing
+        let sizing = gablePanelSizing
         let across = side.opposite.span(from: side.sign * half, length: 2 * sizing.wallThickness + sizing.slotWidth)
         return BoundingBox3D(
             minimum: Vector3D(-half - configuration.socketDepth, across.lowerBound, -half),
@@ -175,7 +188,7 @@ public extension RoofLayout {
     /// head sits between the slot walls.
     var rafterScrewOffset: Double {
         guard let side = gableSide else { return 0 }
-        let sizing = panelSizing
+        let sizing = gablePanelSizing
         return side.sign * (dimensions.outerWidth / 2 - sizing.wallThickness - sizing.slotWidth / 2)
     }
 
@@ -186,7 +199,7 @@ public extension RoofLayout {
     func panelPieces(for rafter: Rafter, length: Double, width: Double, height: Double) -> [any Geometry3D] {
         let half = dimensions.outerWidth / 2
         let gap = dimensions.clearance / 2
-        let sizing = panelSizing
+        let sizing = gablePanelSizing
         var pieces: [any Geometry3D] = []
 
         for face in roofPanelFaces {
