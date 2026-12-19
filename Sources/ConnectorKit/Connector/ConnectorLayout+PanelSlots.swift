@@ -16,10 +16,7 @@ public extension ConnectorLayout {
     var sideFaceSlots: [PanelSlot] {
         // No arms, or arms on more than one axis: there is no stock axis, so no slots
         guard let axis = arms.straightAxis else { return [] }
-
-        // Only side faces along the stock axis, each once
-        var seen: Set<DirectionalAxis<D3>> = []
-        let faces = configuration.panelSlots.faces.filter { $0.axis != axis && seen.insert($0).inserted }
+        let faces = sideFaceSlotFaces
 
         return faces.map { face in
             let sizing = panelSizing(for: face)
@@ -34,6 +31,14 @@ public extension ConnectorLayout {
                 wallHeight: sizing.slotDepth
             )
         }
+    }
+
+    /// The side faces that carry a slot: only on a straight connector with arms, only faces along
+    /// the stock axis, each once.
+    var sideFaceSlotFaces: [DirectionalAxis<D3>] {
+        guard let axis = arms.straightAxis else { return [] }
+        var seen: Set<DirectionalAxis<D3>> = []
+        return configuration.panelSlots.faces.filter { $0.axis != axis && seen.insert($0).inserted }
     }
 
     /// The requested pairs of arms that hold a panel: both arms exist. Each pair once.
@@ -114,9 +119,15 @@ public extension ConnectorLayout {
         return DirectionalAxis(axis: face.axis.third(with: stockAxis), towards: .positive)
     }
 
-    /// Center of a slot across its face, measured from the stock axis along the flush edge's axis.
-    func center(of slot: PanelSlot) -> Double {
-        slot.flushEdge.sign * (slot.edgeDistance - slot.wallThickness - slot.slotWidth / 2)
+    /// Where a screw goes across a slotted face, measured from the stock axis along the flush
+    /// edge's axis: in the slot or on the free part beside it, whichever is wider.
+    func screwOffset(on slot: PanelSlot) -> Double {
+        PanelSizing.screwOffset(
+            faceWidth: 2 * slot.edgeDistance,
+            slotWidth: slot.slotWidth,
+            wallThickness: slot.wallThickness,
+            flushSign: slot.flushEdge.sign
+        )
     }
 
     /// Panel and slot sizes from the shared panel sizing rules, for a panel without its own

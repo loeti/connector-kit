@@ -16,7 +16,7 @@ await Project {
             Metadata(
                 title: "Connector",
                 description: """
-                    Joins square stock with sockets along any of the six axis directions. Each socket wall follows the sizing rule, never going below the minimum thickness.
+                    Joins square stock with sockets along any of the six axis directions. Each socket wall follows the sizing rule, never going below the minimum thickness.\(layout.shoe == nil ? "" : " The shoe stands on the connector below, such as the top corner of a box under a stacked box, so the box above lifts off. It adds no height.")
 
                     \(CutLengthReport(layout: layout).text)
                     """

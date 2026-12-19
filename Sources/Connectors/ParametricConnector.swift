@@ -62,19 +62,21 @@ struct ConnectorParameters: Sendable {
         let arms = Self.arms
         let screw = Self.screwSize.screw
         let screwsPerArm = Self.screwsPerArm
+        let screwedArms = Self.armScrews(arms, hasScrews: screw != nil)
         let gussets = Self.gussetStyle
         let panelSlots = Self.panelSlots(arms: arms)
 
-        let configuration = ConnectorConfiguration(
+        var configuration = ConnectorConfiguration(
             socket: socket(wallRule),
             socketDepth: socketDepth,
-            arms: arms,
+            arms: screwedArms,
             screw: screw,
             screwsPerArm: screwsPerArm,
             gussets: gussets,
             passThroughAxis: passThrough.axis,
             panelSlots: panelSlots
         )
+        configuration.shoe = Self.shoe(for: configuration)
 
         @Parameter("Show stock", description: "Show the inserted stock as reference. It isn't part of the printed model.")
         var showsStock = false
@@ -251,6 +253,32 @@ struct ConnectorParameters: Sendable {
         return .quarterDisc(overhang: overhang)
     }
 
+    /// Shoe walls are only offered on the side faces that can take one, as the layout's rule
+    /// decides: none with an arm or a panel slot towards −Z, or on a face with an arm or a slot.
+    static func shoe(for configuration: ConnectorConfiguration) -> ShoeOptions? {
+        var probe = configuration
+        probe.shoe = ShoeOptions(walls: [.maxX, .minX, .maxY, .minY])
+        let possible = ConnectorLayout(configuration: probe, clearance: 0).shoeWalls
+
+        var walls: Set<DirectionalAxis<D3>> = []
+        for face in [DirectionalAxis<D3>.maxX, .minX, .maxY, .minY] where possible.contains(face) {
+            @Parameter("Shoe wall on \(name(of: face))", description: "A wall hanging down on this side, so the connector stands on the connector below, such as the top corner of a box under a stacked box, and lifts off")
+            var hasWall = false
+            if hasWall { walls.insert(face) }
+        }
+        guard !walls.isEmpty else { return nil }
+
+        @Parameter("Shoe depth", description: "How far the shoe's walls reach down over the connector below")
+        var sizing = SlotDepthSizing.halfStock
+        var depth: Double?
+        if sizing == .custom {
+            @Parameter("Custom shoe depth", in: 1...100, step: 0.5, unit: "mm")
+            var custom = 11.0
+            depth = custom
+        }
+        return ShoeOptions(walls: walls, depth: depth)
+    }
+
     /// Panel slots are only offered on a straight connector with arms, and only on the four side
     /// faces along its axis, because the layout ignores them everywhere else.
     static func panelSlots(arms: [Arm]) -> PanelSlots {
@@ -340,6 +368,19 @@ struct ConnectorParameters: Sendable {
         @Parameter("Screws", description: "Countersunk screw that secures the stock in each socket")
         var screwSize = ScrewSize.m3
         return screwSize
+    }
+
+    /// One switch per arm while there are screws: an arm switched off gets no screw holes, for
+    /// stock that is glued in.
+    static func armScrews(_ arms: [Arm], hasScrews: Bool) -> [Arm] {
+        guard hasScrews else { return arms }
+        var result: [Arm] = []
+        for arm in arms {
+            @Parameter("Screws in \(name(of: arm.direction)) arm", description: "Switch off for an arm whose stock is glued in: it gets no screw holes")
+            var screwed = true
+            result.append(screwed ? arm : Arm(arm.direction, screws: []))
+        }
+        return result
     }
 
     static var screwsPerArm: Int {

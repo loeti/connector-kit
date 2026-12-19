@@ -97,6 +97,13 @@ struct RoofPanelTests {
         #expect(abs(ridge.socket(for: ridge.rafters[0]).screwPlacements[0].offset - -4.25) < 1e-9)
     }
 
+    @Test func `Rafter screws go beside a thin gable panel's slot`() {
+        let ridge = layout(configuration(.ridge, panels: RoofPanels(gableSide: .minY, gablePanelThickness: 4), screw: .countersunk(.m3)))
+        // Free part 27 − 4.8 − 4.2 = 18 is wider than the 4.2 slot: 2.4 + 4.2 / 2 = 4.5 towards +Y
+        #expect(abs(ridge.rafterScrewOffset - 4.5) < 1e-9)
+        #expect(abs(ridge.socket(for: ridge.rafters[0]).screwPlacements[0].offset - 4.5) < 1e-9)
+    }
+
     // MARK: - Geometry
 
     @Test func `Gable slot adds two walls and the foot to an eave connector`() async throws {

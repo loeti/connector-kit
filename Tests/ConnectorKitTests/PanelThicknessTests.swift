@@ -111,13 +111,13 @@ struct PanelThicknessTests {
     @Test func `A screw is centered in a thinner slot`() {
         let extensionLayout = layout(configuration(
             [.minY, .maxY],
-            panelSlots: PanelSlots(faces: [.maxZ], faceThicknesses: [.maxZ: 10]),
+            panelSlots: PanelSlots(faces: [.maxZ], faceThicknesses: [.maxZ: 12]),
             screwsPerArm: 1
         ))
         for socket in extensionLayout.sockets {
             let top = socket.screwPlacements.filter { $0.side == .maxZ }
-            // 13.5 − 2.4 − 10.2 / 2 = 6.0
-            #expect(top.count == 1 && top.allSatisfy { abs($0.offset - 6) < 1e-9 })
+            // Slot 12.2 wider than the free part 27 − 4.8 − 12.2 = 10: 13.5 − 2.4 − 12.2 / 2 = 5.0
+            #expect(top.count == 1 && top.allSatisfy { abs($0.offset - 5) < 1e-9 })
         }
     }
 
@@ -213,7 +213,7 @@ struct RoofPanelThicknessTests {
     /// Roof panels 10 thick and a gable panel 8 thick on −Y.
     let mixed = RoofPanels(roofPanels: true, gableSide: .minY, roofPanelThickness: 10, gablePanelThickness: 8)
 
-    @Test func `A thinner gable panel narrows only the gable slots and moves the screw`() throws {
+    @Test func `A thinner gable panel narrows only the gable slots and moves the screw beside them`() throws {
         let ridge = layout(configuration(
             .ridge,
             panels: RoofPanels(roofPanels: true, gableSide: .minY, gablePanelThickness: 8),
@@ -224,9 +224,9 @@ struct RoofPanelThicknessTests {
             let gable = try #require(ridge.gableSlot(for: rafter))
             #expect(abs(gable.slotWidth - 8.2) < 1e-9)
         }
-        // 13.5 − 2.4 − 8.2 / 2 = 7.0 towards −Y
-        #expect(abs(ridge.rafterScrewOffset - -7) < 1e-9)
-        #expect(abs(ridge.socket(for: ridge.rafters[0]).screwPlacements[0].offset - -7) < 1e-9)
+        // Free part 27 − 4.8 − 8.2 = 14 is wider than the slot: 2.4 + 8.2 / 2 = 6.5 towards +Y
+        #expect(abs(ridge.rafterScrewOffset - 6.5) < 1e-9)
+        #expect(abs(ridge.socket(for: ridge.rafters[0]).screwPlacements[0].offset - 6.5) < 1e-9)
     }
 
     @Test func `The foot of a thinner gable panel is as wide as its slot`() async throws {

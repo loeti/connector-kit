@@ -1,6 +1,6 @@
 import Cadova
 
-/// Connector for stock: hub, sockets, gussets and panel slots, built from a ``ConnectorConfiguration``.
+/// Connector for stock: hub, sockets, gussets, panel slots and shoe, built from a ``ConnectorConfiguration``.
 /// The hub is centered at the origin.
 public struct Connector: Geometry3D {
     public let configuration: ConnectorConfiguration
@@ -25,6 +25,9 @@ public struct Connector: Geometry3D {
             }
             for slot in layout.panelSlots {
                 slot
+            }
+            if let shoe = layout.shoe {
+                shoe
             }
         }
         .subtracting {
@@ -110,3 +113,54 @@ extension Connector {
             .withTolerance(PreviewDefaults.clearance)
     }
 }
+
+extension Connector {
+    /// Bottom corner of a box (+X, +Y, +Z) with shoe walls on −X and −Y, standing on the top corner
+    /// of a box below (+X, +Y, −Z), with the stock of both as reference.
+    @GeometryBuilder3D
+    package static var stackingPreview: any Geometry3D {
+        let upper = stackingConfiguration([.maxX, .maxY, .maxZ], shoe: ShoeOptions(walls: [.minX, .minY]))
+        let lower = stackingConfiguration([.maxX, .maxY, .minZ], shoe: nil)
+        let hub = PreviewDefaults.socketDimensions.outerWidth
+
+        Connector(upper)
+            .adding {
+                InsertedStock(upper, length: 2 * PreviewDefaults.socketDepth)
+                    .inBackground()
+                Connector(lower)
+                    .adding {
+                        InsertedStock(lower, length: 2 * PreviewDefaults.socketDepth)
+                    }
+                    .translated(z: -hub)
+                    .inBackground()
+            }
+            .withTolerance(PreviewDefaults.clearance)
+    }
+
+    private static func stackingConfiguration(_ arms: [DirectionalAxis<D3>], shoe: ShoeOptions?) -> ConnectorConfiguration {
+        ConnectorConfiguration(
+            socket: PreviewDefaults.socket,
+            socketDepth: PreviewDefaults.socketDepth,
+            arms: arms.map { Arm($0) },
+            screw: PreviewDefaults.screw,
+            gussets: .quarterDisc(overhang: 8),
+            shoe: shoe
+        )
+    }
+
+    /// Connector along a box's bottom edge (−X, +X, +Z) with a shoe wall on its outer side (−Y).
+    @GeometryBuilder3D
+    package static var edgeShoePreview: any Geometry3D {
+        let configuration = ConnectorConfiguration(
+            socket: PreviewDefaults.socket,
+            socketDepth: PreviewDefaults.socketDepth,
+            arms: [Arm(.minX), Arm(.maxX), Arm(.maxZ)],
+            screw: PreviewDefaults.screw,
+            gussets: .quarterDisc(overhang: 8),
+            shoe: ShoeOptions(walls: [.minY])
+        )
+        Connector(configuration)
+            .withTolerance(PreviewDefaults.clearance)
+    }
+}
+

@@ -38,6 +38,12 @@ let teeJoiningThreeStocks = referenceConfiguration([.minX, .maxX, .maxY])
 let teeJoiningPerpendicularStock = referenceConfiguration([.minX, .maxX, .minY], gussets: .none, passThroughAxis: .x)
 let cornerWithTwoStocks = referenceConfiguration([.maxX, .maxY])
 let cornerWithThreeStocks = referenceConfiguration([.maxX, .maxY, .maxZ])
+/// A three-way corner with shoe walls on its outer sides, standing on the top corner of a box below.
+let boxCornerForStacking: ConnectorConfiguration = {
+    var configuration = cornerWithThreeStocks
+    configuration.shoe = ShoeOptions(walls: [.minX, .minY])
+    return configuration
+}()
 
 /// A target construction with the bounding box its spec requires.
 struct TargetConstruction: Sendable, CustomTestStringConvertible {
@@ -55,6 +61,7 @@ let targetConstructions = [
     TargetConstruction(name: "Tee joining a stock to a perpendicular stock", configuration: teeJoiningPerpendicularStock, size: [77, 52, 27]),
     TargetConstruction(name: "Corner with two stocks", configuration: cornerWithTwoStocks, size: [52, 52, 27]),
     TargetConstruction(name: "Corner with three stocks", configuration: cornerWithThreeStocks, size: [52, 52, 52]),
+    TargetConstruction(name: "Box corner for stacking", configuration: boxCornerForStacking, size: [54.5, 54.5, 63]),
 ]
 
 // MARK: - Other configurations

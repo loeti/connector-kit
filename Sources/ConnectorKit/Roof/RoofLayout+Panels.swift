@@ -184,12 +184,18 @@ public extension RoofLayout {
         roofPanelSlots(for: rafter) + [gableSlot(for: rafter)].compactMap { $0 }
     }
 
-    /// Rule: a rafter screw on the face with the gable slot is centered in the slot, so the screw
-    /// head sits between the slot walls.
+    /// Rule: a rafter screw on the face with the gable slot goes like any screw on a slotted face:
+    /// in the slot, so the screw head sits between the slot walls, or on the free part beside a
+    /// thin panel's slot.
     var rafterScrewOffset: Double {
         guard let side = gableSide else { return 0 }
         let sizing = gablePanelSizing
-        return side.sign * (dimensions.outerWidth / 2 - sizing.wallThickness - sizing.slotWidth / 2)
+        return PanelSizing.screwOffset(
+            faceWidth: dimensions.outerWidth,
+            slotWidth: sizing.slotWidth,
+            wallThickness: sizing.wallThickness,
+            flushSign: side.sign
+        )
     }
 
     // MARK: - Reference panels

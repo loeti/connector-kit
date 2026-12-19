@@ -17,6 +17,8 @@ public struct ConnectorConfiguration: Sendable {
     public var stopLip: StopLip
     /// Panel slots on the outside of a straight connector.
     public var panelSlots: PanelSlots
+    /// Shoe walls under the connector, so it stands on the connector below, or `nil` for none.
+    public var shoe: ShoeOptions?
 
     public init(
         socket: SocketSpec,
@@ -27,7 +29,8 @@ public struct ConnectorConfiguration: Sendable {
         gussets: GussetStyle = .none,
         passThroughAxis: Axis3D? = nil,
         stopLip: StopLip = StopLip(thickness: 1, protrusion: 0.5),
-        panelSlots: PanelSlots = PanelSlots()
+        panelSlots: PanelSlots = PanelSlots(),
+        shoe: ShoeOptions? = nil
     ) {
         precondition(socket.stock.isSquare, "Connectors currently support square stock only")
         precondition(Set(arms.map(\.direction)).count == arms.count, "Each direction can have only one arm")
@@ -41,5 +44,22 @@ public struct ConnectorConfiguration: Sendable {
         self.passThroughAxis = passThroughAxis
         self.stopLip = stopLip
         self.panelSlots = panelSlots
+        self.shoe = shoe
+    }
+}
+
+/// Shoe of a box connector that stands on the connector below, such as the top corner of a box
+/// under a stacked box.
+public struct ShoeOptions: Sendable, Hashable {
+    /// Side faces (±X, ±Y) that should get a wall. Faces with an arm or a panel slot, and every face
+    /// of a connector without arms or with an arm or slot towards −Z, are ignored.
+    public var walls: Set<DirectionalAxis<D3>>
+    /// How far the walls reach down, or `nil` for the rule's default: half the stock size.
+    public var depth: Double?
+
+    public init(walls: Set<DirectionalAxis<D3>>, depth: Double? = nil) {
+        precondition(depth.map { $0 > 0 } ?? true, "A shoe needs some depth")
+        self.walls = walls
+        self.depth = depth
     }
 }

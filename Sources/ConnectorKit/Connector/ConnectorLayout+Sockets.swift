@@ -36,13 +36,14 @@ public extension ConnectorLayout {
     }
 
     /// Rule: a screw on a face with a panel slot is centered in the slot, so it can be driven
-    /// through the slot and its countersink stays clear of the slot walls.
+    /// through the slot and its countersink stays clear of the slot walls, unless the free part of
+    /// the face beside the slot is wider (see ``PanelSizing/screwOffset(faceWidth:slotWidth:wallThickness:flushSign:)``).
     func screwPlacements(for arm: Arm) -> [ScrewPlacement] {
         let placements = arm.screws ?? screwPlacements(on: screwSides(for: arm))
         return placements.map { placement in
             guard let slot = panelSlot(on: placement.side, of: arm) else { return placement }
             var centered = placement
-            centered.offset = center(of: slot)
+            centered.offset = screwOffset(on: slot)
             return centered
         }
     }

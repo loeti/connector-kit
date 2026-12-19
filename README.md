@@ -23,6 +23,7 @@ and choosing whether the stock passes through, gives the
 | Tee joining a stock to a perpendicular stock | −X, +X, −Y | pass-through X, no gussets | 77 × 52 × 27 |
 | Corner with two stocks | +X, +Y | | 52 × 52 × 27 |
 | Corner with three stocks | +X, +Y, +Z | | 52 × 52 × 52 |
+| Box corner for stacking | +X, +Y, +Z | Shoe wall on −X and −Y | 54.5 × 54.5 × 63 |
 
 Sizes are for 22 mm stock with the default parameters.
 
@@ -47,8 +48,10 @@ panel slides into. With the default parameters a slot takes a 13.5 mm panel, 11 
 - **Between arms:** any two perpendicular arms of a corner or tee can hold a panel. Both arms get
   a slot on the outer side, where the gusset sits; the gusset takes the place of the outer slot
   walls. If the third axis has arms in both directions, the panel sits on the − side.
-- **Screws:** a screw on a slotted face is centered in the slot, so it can be driven before the
-  panel goes in. Screws stay off the outer sides, where gussets and corner panels sit flush.
+- **Screws:** a screw on a slotted face goes on the wider part of the face: in the slot, so it can
+  be driven before the panel goes in, or beside the slot of a thin panel, whose slot is too narrow
+  for the countersink (a 4 mm panel leaves 18 mm beside its 4.2 mm slot). Screws stay off the outer
+  sides, where gussets and corner panels sit flush.
 - **Cut lengths:** measured over the connectors, cut a panel between arms like the stock along
   its edges. A 1000 × 600 frame takes stocks of 946 and 546 and a 946 × 546 panel.
 - **Thickness per panel:** each panel can have its own thickness, such as a thick floor with
@@ -58,6 +61,26 @@ panel slides into. With the default parameters a slot takes a 13.5 mm panel, 11 
   still flush with the bottom.
 
 The reducing sleeve doesn't offer slots.
+
+### Stacking boxes
+
+A box connector can stand on the connector below it, so boxes built with the kit stack: a
+[shoe](openspec/specs/connector-shoes/spec.md) is a set of short walls hanging down from the
+connector's bottom, 0.1 mm outside the faces of the connector below. The box above can't slide off
+but lifts straight off.
+
+- **Walls:** "Shoe wall on …" switches one wall per side face. A box's bottom corner takes walls on
+  its two outer sides, a tee or extension along a bottom edge one on its outer side. Each wall runs
+  along the connector's whole bottom, and two walls close the corner.
+- **Where:** only on side faces without an arm or a panel slot, and only on connectors without an
+  arm or a panel slot towards −Z, where the connector below sits.
+- **Size:** walls as thick as the socket wall, reaching down half the stock size (11 mm) unless
+  "Shoe depth" says otherwise. A collar above the bottom joins them to the connector.
+- **Height:** the shoe adds no height. Two boxes 500 mm high stack to 1000 mm, with the stock cut
+  as without a shoe.
+- **Print orientation:** the bottom isn't flat with a shoe. Print the connector on the outer side
+  of a wall, such as −X for the box corner: the wall lies on the bed, and only the 2.5 mm step from
+  the wall to the face above needs support.
 
 ### Gable roof
 
@@ -136,11 +159,14 @@ values for the current parameters, and the rules are specified in
 | Gusset overhang | 8 mm | How far the gusset's arc bulges into the corner between the arms; gussets end at the socket ends |
 | Screws | M3 | Countersunk screw (M2–M6) or none |
 | Screws per arm | 1 | One or two screws per socket |
+| Screws in … arm | On | One switch per arm while there are screws; off leaves out the arm's screw holes, for stock that is glued in |
 | Panel slot on … | Off | One switch per side face; only offered on straight connectors with arms |
 | Panel between … and … | Off | One switch per pair of perpendicular arms on corners and tees; the gusset forms the slot's outer side |
 | Panel thickness | Half the socket size | Panel thickness for the slots of box and roof connectors, or a custom value; capped at the stock size |
 | Thickness of panel … | Same as panels | One per switched-on slot or panel between arms: the shared panel thickness, or a custom value for this panel only; capped at the stock size |
 | Slot depth | Half the stock size | How far the panel goes into the slot, or a custom value |
+| Shoe wall on … | Off | One switch per side face that can take a wall: no arm or panel slot on it, and none towards −Z |
+| Shoe depth | Half the stock size | While a shoe wall is on: how far the walls reach down over the connector below, or a custom value |
 | Connector type | Box connector | Box, ridge or eave connector; the parameters below "Outer size" apply to box connectors, the roof parameters to ridge and eave connectors |
 | Roof pitch | 30° | Angle of the rafters, 15° to 60° |
 | Ridge/Eave beam towards ±Y | Both on | Beam arms of a roof connector; switch one off at a gable |
@@ -174,6 +200,7 @@ The rules are specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) 
 | [cut-lengths](openspec/specs/cut-lengths/spec.md) | Where the stock ends and how to work out cut lengths |
 | [panel-slots](openspec/specs/panel-slots/spec.md) | Slots for a panel along the stock, between arms, between rafters and under gable rafters: where they apply, sizes and placement |
 | [roof-connectors](openspec/specs/roof-connectors/spec.md) | Ridge and eave connectors, pitch, saddle and corner shoe |
+| [connector-shoes](openspec/specs/connector-shoes/spec.md) | Shoe walls under box connectors for stacking boxes: where they go, size and placement |
 
 Changes to the rules start as an OpenSpec change proposal in `openspec/changes`.
 

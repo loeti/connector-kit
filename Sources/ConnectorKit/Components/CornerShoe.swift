@@ -49,24 +49,25 @@ public struct CornerShoe: Geometry3D {
     /// Distance from the corner's center to the outside of the walls.
     public var outerDistance: Double { faceDistance + gap + wallThickness }
 
+    /// The shoe with walls on +X and the gable side. The footprint ends at the corner's faces on
+    /// those sides and follows `lengthAlongX` and `lengthAlongY` on the others.
+    public var shoe: Shoe {
+        let y = gableSide.sign < 0
+            ? -faceDistance...lengthAlongY.upperBound
+            : lengthAlongY.lowerBound...faceDistance
+        return Shoe(
+            footprintX: lengthAlongX.lowerBound...faceDistance,
+            footprintY: y,
+            walls: [.maxX, gableSide],
+            gap: gap,
+            wallThickness: wallThickness,
+            depth: depth,
+            top: top
+        )
+    }
+
     public var body: any Geometry3D {
-        let inner = faceDistance + gap
-        let outer = outerDistance
-        let s = gableSide.sign
-        let z = (top - depth)...top
-
-        let collar = top...(top + collarHeight)
-        let alongY = (s < 0 ? -outer : lengthAlongY.lowerBound)...(s < 0 ? lengthAlongY.upperBound : outer)
-        let wallY = s < 0 ? -outer ... -inner : inner...outer
-        let collarY = s < 0 ? -outer ... -faceDistance : faceDistance...outer
-
-        // Outer wall beyond +X, reaching the corner of the gable wall, with its collar
-        BoundingBox3D(minimum: Vector3D(inner, alongY.lowerBound, z.lowerBound), maximum: Vector3D(outer, alongY.upperBound, z.upperBound)).solid
-        BoundingBox3D(minimum: Vector3D(faceDistance, alongY.lowerBound, collar.lowerBound), maximum: Vector3D(outer, alongY.upperBound, collar.upperBound)).solid
-
-        // Gable wall beyond the face on the gable side, with its collar
-        BoundingBox3D(minimum: Vector3D(lengthAlongX.lowerBound, wallY.lowerBound, z.lowerBound), maximum: Vector3D(outer, wallY.upperBound, z.upperBound)).solid
-        BoundingBox3D(minimum: Vector3D(lengthAlongX.lowerBound, collarY.lowerBound, collar.lowerBound), maximum: Vector3D(outer, collarY.upperBound, collar.upperBound)).solid
+        shoe
     }
 }
 

@@ -237,3 +237,44 @@ because the two can differ and each panel is cut from its own sheet.
 - **WHEN** a ridge connector has roof panels with the default thickness and a gable panel 8 thick
 - **THEN** the description says the roof panel slots take panels 13.5 mm thick and the gable slots
   take a panel 8 mm thick
+
+### Requirement: Shoe switches for box connectors
+For box connectors with at least one arm, no arm towards −Z and no panel slot on −Z, the model
+SHALL offer one switch "Shoe wall on …" per side face ±X and ±Y that has no arm and no panel slot,
+all off by default so the default model doesn't change, because only those faces can take a wall.
+The description SHALL say that the shoe stands on the connector below, so the box above lifts off.
+
+#### Scenario: Default corner
+- **WHEN** the arms are +X, +Y and +Z
+- **THEN** the switches "Shoe wall on −X" and "Shoe wall on −Y" are offered, both off, and no shoe
+  depth
+
+#### Scenario: Arm towards −Z
+- **WHEN** the arms are +X, +Y and −Z
+- **THEN** no shoe parameter is offered
+
+#### Scenario: Extension with a panel slot
+- **WHEN** only the arms −X and +X are on and "Panel slot on +Y" is on
+- **THEN** only the switch "Shoe wall on −Y" is offered
+
+### Requirement: Shoe depth in the customizer
+While at least one shoe wall is on, the model SHALL offer "Shoe depth", half the stock size by
+default or a custom value, because the depth only matters with a wall.
+
+#### Scenario: Box corner for stacking
+- **WHEN** the arms are +X, +Y and +Z and both shoe walls are on
+- **THEN** "Shoe depth" is offered, set to half the stock size, and the model has walls on −X and
+  −Y 11 deep
+
+### Requirement: Screws per arm in the customizer
+While screws are on, the model SHALL offer one switch "Screws in … arm" per arm of a box connector,
+named after the arm, on by default so the default model doesn't change. An arm switched off SHALL
+get no screw holes, because its stock may be glued in instead, while the other arms keep theirs.
+
+#### Scenario: Glued arm in a corner
+- **WHEN** the arms are +X, +Y and +Z with M3 screws and "Screws in +Z arm" is off
+- **THEN** the +X and +Y arms each have their screw hole on top and the +Z arm has none
+
+#### Scenario: No screws
+- **WHEN** screws are set to none
+- **THEN** no "Screws in … arm" switch is offered

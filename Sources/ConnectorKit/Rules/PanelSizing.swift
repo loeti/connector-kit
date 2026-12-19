@@ -18,3 +18,19 @@ public struct PanelSizing: Sendable, Hashable {
         self.wallThickness = dimensions.wallThickness
     }
 }
+
+public extension PanelSizing {
+    /// Position of a screw across a face with a slot, measured from the face's center towards the
+    /// slot's flush edge (`flushSign` +1) or away from it (−1).
+    ///
+    /// Rule: the screw goes in the middle of the wider of the face's two parts: the slot, or the
+    /// free part from the slot's inner wall to the opposite edge; the slot on a tie. A thin panel's
+    /// slot is too narrow for the countersink, while the free part beside it then has room.
+    static func screwOffset(faceWidth: Double, slotWidth: Double, wallThickness: Double, flushSign: Double) -> Double {
+        let freeWidth = faceWidth - 2 * wallThickness - slotWidth
+        return slotWidth >= freeWidth
+            ? flushSign * (faceWidth / 2 - wallThickness - slotWidth / 2)
+            : -flushSign * (wallThickness + slotWidth / 2)
+    }
+}
+

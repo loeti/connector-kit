@@ -15,6 +15,8 @@ await Project {
         await Model("Screw hole") { ScrewHole.preview }
         await Model("Panel slot") { PanelSlot.preview }
         await Model("Connector with panel slots") { Connector.preview }
+        await Model("Box corners stacked") { Connector.stackingPreview }
+        await Model("Edge connector with a shoe") { Connector.edgeShoePreview }
         await Model("Saddle") { Saddle.preview }
         await Model("Ridge connector") { RoofConnector.ridgePreview }
         await Model("Eave connector") { RoofConnector.eavePreview }
