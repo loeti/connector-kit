@@ -27,12 +27,15 @@ public extension RoofLayout {
         PanelSizing(dimensions: dimensions, panelThickness: thickness, slotDepth: configuration.panels.slotDepth)
     }
 
-    /// Rule: the gable side is chosen explicitly; an eave connector on a corner shoe uses the
-    /// shoe's gable side, because the gable wall must be on the same box end as the shoe.
+    /// Rule: the gable side is chosen explicitly; an eave connector on a corner shoe or a box
+    /// corner uses its gable side, because the gable wall must be on the same box end.
     var gableSide: DirectionalAxis<D3>? {
         guard configuration.panels.gableSide != nil else { return nil }
         if let shoe = cornerShoeOptions {
             return shoe.gableSide
+        }
+        if let box = boxCornerOptions {
+            return box.gableSide
         }
         return configuration.panels.gableSide
     }
@@ -163,9 +166,10 @@ public extension RoofLayout {
     /// Rule: an eave connector with a gable panel has a foot under the panel's lower corner: a plate
     /// as thick as the socket wall on the hub's underside plane, reaching the socket depth towards
     /// the rafter and as wide as the gable slot, so the gable panel stands on the roof and lifts off
-    /// with it. On a corner shoe it lies on the top of the box corner's socket along X.
+    /// with it. On a corner shoe it lies on the top of the box corner's socket along X; on a box
+    /// corner it joins that socket, and without it the gable wall continues down instead.
     var gableFoot: (any Geometry3D)? {
-        guard configuration.kind == .eave, let side = gableSide else { return nil }
+        guard configuration.kind == .eave, let side = gableSide, !continuesGableWall else { return nil }
         let half = hubSize / 2
         let sizing = gablePanelSizing
         let across = side.opposite.span(from: side.sign * half, length: 2 * sizing.wallThickness + sizing.slotWidth)

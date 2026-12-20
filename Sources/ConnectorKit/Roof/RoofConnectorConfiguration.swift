@@ -18,6 +18,52 @@ public enum EaveSupport: Sendable, Hashable {
     /// Walls around the two outer faces of a box's top corner connector, so a gable sits flush with
     /// the box's end.
     case cornerShoe(CornerShoeOptions)
+    /// A box's top corner joined to the eave connector in one part, its hub directly under the
+    /// eave hub, for a roof that stays on the box.
+    case boxCorner(BoxCornerOptions)
+}
+
+/// The box's top corner joined under a gable eave connector. The box part always has the post
+/// (−Z); its stock along the gable end (−X, under the rafter) and along the eave (on Y, away from
+/// the gable) are optional.
+public struct BoxCornerOptions: Sendable, Hashable {
+    /// The box end the gable is at, in the eave connector's own frame: `.minY` or `.maxY`.
+    public var gableSide: DirectionalAxis<D3>
+    /// Whether the box part has an arm towards −X for the box's top stock along the gable end.
+    public var hasGableEndStock: Bool
+    /// Whether the box part has an arm along the eave, away from the gable side, for the box's top
+    /// stock under the eave beam.
+    public var hasEaveStock: Bool
+    /// Gussets between the box part's arms, as on a box connector.
+    public var gussets: GussetStyle
+    /// Panels between the box part's arms, with directions in the box part's frame. Side-face
+    /// slots are ignored. Without the stock along the eave, the pair of the eave direction and −Z
+    /// is the box's side wall reaching up to the eave beam.
+    public var panelSlots: PanelSlots
+
+    public init(
+        gableSide: DirectionalAxis<D3>,
+        hasGableEndStock: Bool = true,
+        hasEaveStock: Bool = true,
+        gussets: GussetStyle = .none,
+        panelSlots: PanelSlots = PanelSlots()
+    ) {
+        precondition(gableSide.axis == .y, "The gable is at a box end along Y")
+        self.gableSide = gableSide
+        self.hasGableEndStock = hasGableEndStock
+        self.hasEaveStock = hasEaveStock
+        self.gussets = gussets
+        self.panelSlots = panelSlots
+    }
+
+    /// The direction along the eave, away from the gable: where the stock along the eave goes.
+    public var eaveDirection: DirectionalAxis<D3> { gableSide.opposite }
+
+    /// The box part's arm directions: the post, then the stock along the gable end and along the
+    /// eave if they are on.
+    public var armDirections: [DirectionalAxis<D3>] {
+        [.minZ] + (hasGableEndStock ? [.minX] : []) + (hasEaveStock ? [eaveDirection] : [])
+    }
 }
 
 /// Corner shoe of an eave connector that stands on a box's top corner connector.

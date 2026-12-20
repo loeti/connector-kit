@@ -95,3 +95,14 @@ the kit targets.
 - **WHEN** a connector has arms +X, +Y and +Z and shoe walls on −X and −Y with the default depth
 - **THEN** it is 54.5 × 54.5 × 63: the three-way corner of 52 × 52 × 52 plus 2.5 of wall and gap
   on −X and −Y, and 11 of wall below its bottom
+
+### Requirement: Gable eave fixed on a box corner
+The kit SHALL produce a gable eave connector joined to a box's top corner in one part, for a roof
+that stays on the box: pitch 30°, one eave beam arm towards +Y, gable side −Y, box stock along the
+gable end and along the eave, because a fixed roof is a construction the kit targets.
+
+#### Scenario: Eave box corner at 30°
+- **WHEN** an eave connector at 30° with one eave beam arm towards +Y stands on a box corner with
+  gable side −Y and both box stocks
+- **THEN** it measures 53.6 × 52 × 96.4: X from −40.1 to 13.5, Y from −13.5 to 38.5, Z from
+  −13.5 − 27 − 25 = −65.5 to 30.9

@@ -8,7 +8,8 @@ struct ConnectorParameters: Sendable {
     /// What the model builds: a box connector or one of the roof connectors.
     enum Shape: Sendable {
         case box(ConnectorConfiguration)
-        case roof(RoofConnectorConfiguration, boxWidth: Double)
+        /// `boxHeight` is only read for a gable wall that continues as the box end wall.
+        case roof(RoofConnectorConfiguration, boxWidth: Double, boxHeight: Double?)
     }
 
     let shape: Shape
@@ -34,20 +35,24 @@ struct ConnectorParameters: Sendable {
 
         guard type == .box else {
             let kind: RoofConnectorKind = type == .ridge ? .ridge : .eave
-            let (roof, boxWidth) = Self.roofConfiguration(kind: kind, socket: socket(Self.wallRule), socketDepth: socketDepth)
+            let (roof, boxWidth, boxHeight) = Self.roofConfiguration(kind: kind, socket: socket(Self.wallRule), socketDepth: socketDepth)
 
             @Parameter("Show stock", description: "Show the inserted stock as reference. It isn't part of the printed model.")
             var showsStock = false
 
             var showsPanel = false
-            if roof.panels.holdsPanels {
+            var boxPanels = false
+            if case .boxCorner(let box) = roof.support {
+                boxPanels = !box.panelSlots.betweenArms.isEmpty
+            }
+            if roof.panels.holdsPanels || boxPanels {
                 @Parameter("Show panel", description: "Show the panels in the slots as reference. They aren't part of the printed model.")
                 var shows = false
                 showsPanel = shows
             }
 
             return ConnectorParameters(
-                shape: .roof(roof, boxWidth: boxWidth),
+                shape: .roof(roof, boxWidth: boxWidth, boxHeight: boxHeight),
                 clearance: clearance,
                 showsStock: showsStock,
                 showsPanel: showsPanel
@@ -91,9 +96,9 @@ struct ConnectorParameters: Sendable {
         )
     }
 
-    /// Roof connector parameters: pitch, beam arms, screws and, for an eave connector, the saddle.
-    /// The box width only feeds the cut lengths in the description.
-    static func roofConfiguration(kind: RoofConnectorKind, socket: SocketSpec, socketDepth: Double) -> (RoofConnectorConfiguration, Double) {
+    /// Roof connector parameters: pitch, beam arms, screws and, for an eave connector, its support.
+    /// The box width and height only feed the cut lengths in the description.
+    static func roofConfiguration(kind: RoofConnectorKind, socket: SocketSpec, socketDepth: Double) -> (RoofConnectorConfiguration, Double, Double?) {
         @Parameter("Roof pitch", in: 15...60, step: 1, unit: "°", description: "Angle between the rafters and the horizontal. The printed parts depend only on the pitch, not on the roof width.")
         var pitch = 30.0
 
@@ -131,11 +136,18 @@ struct ConnectorParameters: Sendable {
             screw: screw,
             screwsPerArm: screwsPerArm
         )
-        return (configuration, boxWidth)
+        var boxHeight: Double?
+        if RoofLayout(configuration: configuration, clearance: 0).continuesGableWall {
+            @Parameter("Box height", in: 50...5000, step: 1, unit: "mm", description: "Height of the box over its connectors, from the bottom of the lower corners to the top of the box corner. Only used for the size of the gable wall that continues as the box end wall.")
+            var height = 500.0
+            boxHeight = height
+        }
+        return (configuration, boxWidth, boxHeight)
     }
 
     /// Roof panels between the rafters and the gable panel under them. An eave connector on a
-    /// corner shoe takes the shoe's gable side, so it only asks whether there is a gable panel.
+    /// corner shoe or a box corner takes its gable side, so it only asks whether there is a gable
+    /// panel.
     static func roofPanels(support: EaveSupport) -> RoofPanels {
         @Parameter("Roof panels", description: "Slots on the rafter faces towards a beam arm hold the roof panels between the rafters, flush with the outer side")
         var roofPanels = false
@@ -146,6 +158,10 @@ struct ConnectorParameters: Sendable {
             @Parameter("Gable panel", description: "A slot under the rafter holds the gable wall on the corner shoe's gable side")
             var holdsGable = false
             if holdsGable { gableSide = shoe.gableSide }
+        } else if case .boxCorner(let box) = support {
+            @Parameter("Gable panel", description: "A slot under the rafter holds the gable wall on the box corner's gable side. Without the box stock along the gable end, the gable wall continues down as the box end wall, in a slot on the post.")
+            var holdsGable = false
+            if holdsGable { gableSide = box.gableSide }
         } else {
             @Parameter("Gable panel", description: "A slot under each rafter holds the gable wall, flush with this side")
             var side = GablePanelSide.none
@@ -164,7 +180,7 @@ struct ConnectorParameters: Sendable {
     }
 
     static func eaveSupport(hasScrews: Bool) -> EaveSupport {
-        @Parameter("Eave support", description: "Saddle: sits over the box's top stock between the corners. Corner shoe: stands on a box's top corner connector, so the gable is flush with the box end. None: carried by the eave beam alone.")
+        @Parameter("Eave support", description: "Saddle: sits over the box's top stock between the corners. Corner shoe: stands on a box's top corner connector, so the gable is flush with the box end. Box corner: the box's top corner and the eave connector in one part, for a roof that stays on. None: carried by the eave beam alone.")
         var choice = EaveSupportChoice.saddle
 
         switch choice {
@@ -190,8 +206,7 @@ struct ConnectorParameters: Sendable {
             return .saddle(SaddleOptions(depth: depth, hasScrew: hasScrew))
 
         case .cornerShoe:
-            @Parameter("Gable side", description: "The box end the gable is at, with the rafter rising towards −X as shown. For the eave on the other side, build the opposite side and turn the part around.")
-            var side = GableSide.negativeY
+            let side = gableSide
 
             @Parameter("Shoe depth", description: "How far the shoe's walls reach down over the corner connector")
             var sizing = SlotDepthSizing.halfStock
@@ -201,8 +216,48 @@ struct ConnectorParameters: Sendable {
                 var custom = 11.0
                 depth = custom
             }
-            return .cornerShoe(CornerShoeOptions(gableSide: side == .negativeY ? .minY : .maxY, depth: depth))
+            return .cornerShoe(CornerShoeOptions(gableSide: side, depth: depth))
+
+        case .boxCorner:
+            return .boxCorner(boxCorner(gableSide: gableSide))
         }
+    }
+
+    /// The box end the gable is at, shared by the corner shoe and the box corner.
+    static var gableSide: DirectionalAxis<D3> {
+        @Parameter("Gable side", description: "The box end the gable is at, with the rafter rising towards −X as shown. For the eave on the other side, build the opposite side and turn the part around.")
+        var side = GableSide.negativeY
+        return side == .negativeY ? .minY : .maxY
+    }
+
+    /// The box's top corner under the eave hub: which of its stock it takes, and its gussets and
+    /// panels between arms, like a box connector's.
+    static func boxCorner(gableSide: DirectionalAxis<D3>) -> BoxCornerOptions {
+        @Parameter("Box stock along the gable end", description: "An arm towards −X, under the rafter, for the box's top stock along the gable end. Without it, a gable wall continues down as the box end wall.")
+        var gableEndStock = true
+        @Parameter("Box stock along the eave", description: "An arm along the eave, under the eave beam, for the box's top stock along the side")
+        var eaveStock = true
+
+        var options = BoxCornerOptions(gableSide: gableSide, hasGableEndStock: gableEndStock, hasEaveStock: eaveStock)
+        // Gussets and panels between arms only lie between the post and a horizontal arm
+        if gableEndStock || eaveStock {
+            options.gussets = gussetStyle
+            options.panelSlots = cornerPanels(arms: ArmSet(options.armDirections.map { Arm($0) }))
+        }
+        if !eaveStock {
+            // Without the stock along the eave, the side wall reaches up to the eave beam
+            let pair = ArmPair(options.eaveDirection, .minZ)
+            let between = "between \(name(of: pair.first)) and \(name(of: pair.second))"
+            @Parameter("Side wall \(between)", description: "The box's side wall up to the eave beam, flush with the outside: slots under the eave beam and on the post hold it. Cut it one hub taller than a wall under the box's top stock.")
+            var holdsWall = false
+            if holdsWall {
+                options.panelSlots.betweenArms.append(pair)
+                options.panelSlots.betweenArmsThicknesses[pair] = thicknessOverride("Thickness of side wall", custom: "Custom thickness of side wall")
+                options.panelSlots.panelThickness = panelThickness
+                options.panelSlots.wallHeight = panelSlotDepth
+            }
+        }
+        return options
     }
 
     static var wallRule: WallRule {
@@ -399,7 +454,7 @@ struct ParametricConnector: Geometry3D {
         switch parameters.shape {
         case .box(let configuration):
             box(configuration)
-        case .roof(let configuration, _):
+        case .roof(let configuration, _, _):
             RoofConnector(configuration)
                 .adding {
                     if parameters.showsStock {
@@ -458,12 +513,14 @@ enum ConnectorType: String, ParameterChoice {
 enum EaveSupportChoice: String, ParameterChoice {
     case saddle
     case cornerShoe
+    case boxCorner
     case none
 
     var displayName: String {
         switch self {
         case .saddle: "Saddle"
         case .cornerShoe: "Corner shoe"
+        case .boxCorner: "Box corner"
         case .none: "None"
         }
     }

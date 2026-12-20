@@ -22,11 +22,11 @@ public extension ConnectorLayout {
 
     /// Faces of an arm that can take a screw, in order of preference: every face along the arm
     /// except its outer sides. Rule: screws stay off the outer sides, where gussets and corner
-    /// panels sit flush, because those face the outside of a frame or box. An arm has at most two
-    /// outer sides, so at least two faces remain.
+    /// panels sit flush, because those face the outside of a frame or box, and off fixed outer
+    /// sides. An arm has at most two outer sides, so at least two faces remain.
     func screwSides(for arm: Arm) -> [DirectionalAxis<D3>] {
         let faces = Self.screwSidePreference.filter { $0.axis != arm.direction.axis }
-        let outer = outerSides(of: arm)
+        let outer = outerSides(of: arm).union(configuration.fixedOuterSides)
         let inner = faces.filter { !outer.contains($0) }
         return inner.isEmpty ? faces : inner
     }

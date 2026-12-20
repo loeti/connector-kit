@@ -15,7 +15,7 @@ public extension ConnectorLayout {
     /// outside edge of its face (see ``outsideEdge(of:among:stockAxis:)``).
     var sideFaceSlots: [PanelSlot] {
         // No arms, or arms on more than one axis: there is no stock axis, so no slots
-        guard let axis = arms.straightAxis else { return [] }
+        guard let axis = straightAxis else { return [] }
         let faces = sideFaceSlotFaces
 
         return faces.map { face in
@@ -36,7 +36,7 @@ public extension ConnectorLayout {
     /// The side faces that carry a slot: only on a straight connector with arms, only faces along
     /// the stock axis, each once.
     var sideFaceSlotFaces: [DirectionalAxis<D3>] {
-        guard let axis = arms.straightAxis else { return [] }
+        guard let axis = straightAxis else { return [] }
         var seen: Set<DirectionalAxis<D3>> = []
         return configuration.panelSlots.faces.filter { $0.axis != axis && seen.insert($0).inserted }
     }
@@ -80,7 +80,13 @@ public extension ConnectorLayout {
     /// sits. If the third axis has arms in both directions there is none; then it is the − side,
     /// like a gusset with no arm along the third axis.
     func cornerSide(for pair: ArmPair) -> DirectionalAxis<D3> {
-        arms.outerSide(along: pair.normal) ?? DirectionalAxis(axis: pair.normal, towards: .negative)
+        outerSide(along: pair.normal) ?? DirectionalAxis(axis: pair.normal, towards: .negative)
+    }
+
+    /// The outer side along an axis: a fixed outer side if the configuration has one on that axis,
+    /// otherwise the side that follows from the arms (see ``ArmSet/outerSide(along:)``).
+    func outerSide(along axis: Axis3D) -> DirectionalAxis<D3>? {
+        configuration.fixedOuterSides.first { $0.axis == axis } ?? arms.outerSide(along: axis)
     }
 
     /// The outer sides of an arm: where the gussets and corner panels of its pairs sit flush.
@@ -170,7 +176,7 @@ public extension ConnectorLayout {
     /// covering the connector along the stock and continuing `length` beyond the hub on each side
     /// that has an arm, like the stock.
     func sideFacePanelPieces(length: Double, height: Double) -> [any Geometry3D] {
-        guard let axis = arms.straightAxis else { return [] }
+        guard let axis = straightAxis else { return [] }
         let hubHalf = hubLength(along: axis) / 2
         let extent = extent(along: axis)
         let along = (arms.hasArm(towards: DirectionalAxis(axis: axis, towards: .negative)) ? -(hubHalf + length) : extent.lowerBound)

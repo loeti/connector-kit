@@ -43,8 +43,9 @@ public extension ConnectorLayout {
 // MARK: - Hub and extent
 
 public extension ConnectorLayout {
-    /// The axis shared by all arms, if they all lie on one axis.
-    var straightAxis: Axis3D? { arms.straightAxis }
+    /// The axis shared by all arms, if they all lie on one axis and the connector doesn't keep its
+    /// hub anyway.
+    var straightAxis: Axis3D? { configuration.keepsHub ? nil : arms.straightAxis }
 
     /// Size of the hub along an axis. Rule: a straight connector has no hub, only the stop lip,
     /// or nothing at all if the stock passes through. Otherwise the hub is a cube as wide as a socket.
