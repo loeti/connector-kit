@@ -143,8 +143,8 @@ the [roof connectors](openspec/specs/roof-connectors/spec.md) take the rafters a
 For a box 600 mm wide over its outside at 30°, cut the rafters to 303.8 mm; the roof rises
 192.4 mm above the box's corners. The roof panels are 295.1 mm long along the rafters and, across
 them, as long as the beams between their rafter pairs; the gable wall is a pentagon 545.8 mm wide
-and 160.7 mm high with 3.1 mm vertical edges. The customizer shows these values for the current pitch and
-box width.
+and 160.7 mm high with 3.1 mm vertical edges. With "Show cut lengths" on, the customizer shows these
+values for the current pitch and box width.
 
 ## Cut lengths
 
@@ -161,8 +161,8 @@ For a box of 1000 × 600 × 500 mm with three-way corners, every stock loses 2 �
 
 Where a dimension is measured to the center of a connector, such as a tee within a side, subtract
 half the hub (13.5 mm) at that end instead. An extension adds no length: its 1 mm stop lip is
-within the cutting tolerance, so two stocks of 1000 mm make 2000 mm. The customizer shows these
-values for the current parameters, and the rules are specified in
+within the cutting tolerance, so two stocks of 1000 mm make 2000 mm. With "Show cut lengths" on,
+the customizer shows these values for the current parameters, and the rules are specified in
 [cut-lengths](openspec/specs/cut-lengths/spec.md).
 
 ## Parameters
@@ -199,10 +199,11 @@ values for the current parameters, and the rules are specified in
 | Roof panels | Off | Slots for the roof panels on the rafter faces towards a beam arm |
 | Gable panel | None | Slot for the gable wall under the rafters on −Y or +Y; a switch on a corner shoe, which sets the side |
 | Roof panel thickness / Gable panel thickness | Same as panels | While roof panels or a gable panel are on: the shared panel thickness, or a custom value for these panels only |
-| Box width | 600 mm | Outer width of the box, only for the rafter cut length in the description |
-| Box height | 500 mm | Height of the box over its connectors, only for the size of a gable wall that continues as the box end wall |
+| Box width | 600 mm | While the cut lengths are shown: outer width of the box, for the rafter and panel cut lengths in the description |
+| Box height | 500 mm | While the cut lengths are shown: height of the box over its connectors, for the size of a gable wall that continues as the box end wall |
 | Show stock | Off | Shows the inserted stock as reference; it isn't printed |
 | Show panel | Off | Shows the panel in each slot as reference; it isn't printed |
+| Show cut lengths | Off | Adds the cut lengths of the stock and the panels to the description; off, it stays short so the parameters stay in view |
 
 ## Sizing rules
 

@@ -8,14 +8,24 @@ struct ConnectorParameters: Sendable {
     /// What the model builds: a box connector or one of the roof connectors.
     enum Shape: Sendable {
         case box(ConnectorConfiguration)
-        /// `boxHeight` is only read for a gable wall that continues as the box end wall.
-        case roof(RoofConnectorConfiguration, boxWidth: Double, boxHeight: Double?)
+        /// `box` is only read while the cut lengths are shown, because only they need it.
+        case roof(RoofConnectorConfiguration, box: RoofReportBox?)
+    }
+
+    /// The box under the roof, only used for the roof's cut lengths.
+    struct RoofReportBox: Sendable {
+        let width: Double
+        /// Only read for a gable wall that continues as the box end wall.
+        let height: Double?
     }
 
     let shape: Shape
     let clearance: Double
     let showsStock: Bool
     let showsPanel: Bool
+    /// Whether the description reports the cut lengths, which can run to several paragraphs and
+    /// would push the parameters out of view.
+    let showsCutLengths: Bool
 
     /// Reads the parameters. Call this while a model is being built.
     static func read() -> ConnectorParameters {
@@ -35,7 +45,7 @@ struct ConnectorParameters: Sendable {
 
         guard type == .box else {
             let kind: RoofConnectorKind = type == .ridge ? .ridge : .eave
-            let (roof, boxWidth, boxHeight) = Self.roofConfiguration(kind: kind, socket: socket(Self.wallRule), socketDepth: socketDepth)
+            let roof = Self.roofConfiguration(kind: kind, socket: socket(Self.wallRule), socketDepth: socketDepth)
 
             @Parameter("Show stock", description: "Show the inserted stock as reference. It isn't part of the printed model.")
             var showsStock = false
@@ -51,11 +61,13 @@ struct ConnectorParameters: Sendable {
                 showsPanel = shows
             }
 
+            let showsCutLengths = Self.showsCutLengths
             return ConnectorParameters(
-                shape: .roof(roof, boxWidth: boxWidth, boxHeight: boxHeight),
+                shape: .roof(roof, box: showsCutLengths ? Self.roofReportBox(for: roof) : nil),
                 clearance: clearance,
                 showsStock: showsStock,
-                showsPanel: showsPanel
+                showsPanel: showsPanel,
+                showsCutLengths: showsCutLengths
             )
         }
 
@@ -92,13 +104,35 @@ struct ConnectorParameters: Sendable {
             shape: .box(configuration),
             clearance: clearance,
             showsStock: showsStock,
-            showsPanel: showsPanel
+            showsPanel: showsPanel,
+            showsCutLengths: Self.showsCutLengths
         )
     }
 
+    /// Off by default, so the description stays short and the parameters stay in view.
+    static var showsCutLengths: Bool {
+        @Parameter("Show cut lengths", description: "Add the cut lengths of the stock and the panels to the description")
+        var shows = false
+        return shows
+    }
+
+    /// The box under the roof, for the roof's cut lengths: its width, and its height for a gable
+    /// wall that continues as the box end wall.
+    static func roofReportBox(for configuration: RoofConnectorConfiguration) -> RoofReportBox {
+        @Parameter("Box width", in: 50...5000, step: 1, unit: "mm", description: "Width of the box under the roof, over its outside. Only used for the cut lengths in the description.")
+        var boxWidth = 600.0
+
+        var boxHeight: Double?
+        if RoofLayout(configuration: configuration, clearance: 0).continuesGableWall {
+            @Parameter("Box height", in: 50...5000, step: 1, unit: "mm", description: "Height of the box over its connectors, from the bottom of the lower corners to the top of the box corner. Only used for the size of the gable wall that continues as the box end wall.")
+            var height = 500.0
+            boxHeight = height
+        }
+        return RoofReportBox(width: boxWidth, height: boxHeight)
+    }
+
     /// Roof connector parameters: pitch, beam arms, screws and, for an eave connector, its support.
-    /// The box width and height only feed the cut lengths in the description.
-    static func roofConfiguration(kind: RoofConnectorKind, socket: SocketSpec, socketDepth: Double) -> (RoofConnectorConfiguration, Double, Double?) {
+    static func roofConfiguration(kind: RoofConnectorKind, socket: SocketSpec, socketDepth: Double) -> RoofConnectorConfiguration {
         @Parameter("Roof pitch", in: 15...60, step: 1, unit: "°", description: "Angle between the rafters and the horizontal. The printed parts depend only on the pitch, not on the roof width.")
         var pitch = 30.0
 
@@ -122,10 +156,7 @@ struct ConnectorParameters: Sendable {
 
         let panels = roofPanels(support: support)
 
-        @Parameter("Box width", in: 50...5000, step: 1, unit: "mm", description: "Width of the box under the roof, over its outside. Only used for the cut lengths in the description.")
-        var boxWidth = 600.0
-
-        let configuration = RoofConnectorConfiguration(
+        return RoofConnectorConfiguration(
             kind: kind,
             socket: socket,
             socketDepth: socketDepth,
@@ -136,13 +167,6 @@ struct ConnectorParameters: Sendable {
             screw: screw,
             screwsPerArm: screwsPerArm
         )
-        var boxHeight: Double?
-        if RoofLayout(configuration: configuration, clearance: 0).continuesGableWall {
-            @Parameter("Box height", in: 50...5000, step: 1, unit: "mm", description: "Height of the box over its connectors, from the bottom of the lower corners to the top of the box corner. Only used for the size of the gable wall that continues as the box end wall.")
-            var height = 500.0
-            boxHeight = height
-        }
-        return (configuration, boxWidth, boxHeight)
     }
 
     /// Roof panels between the rafters and the gable panel under them. An eave connector on a
@@ -454,7 +478,7 @@ struct ParametricConnector: Geometry3D {
         switch parameters.shape {
         case .box(let configuration):
             box(configuration)
-        case .roof(let configuration, _, _):
+        case .roof(let configuration, _):
             RoofConnector(configuration)
                 .adding {
                     if parameters.showsStock {
