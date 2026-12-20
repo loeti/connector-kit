@@ -298,6 +298,11 @@ Each component also has a preview, declared next to its code like `#Preview` in 
 swift run Previews --model "Previews/Panel slot"
 ```
 
+The `Checks` workflow runs on every pull request and on `main`: it builds every target and runs
+the tests on Linux with Swift 6.4.0, builds the customizer without publishing it, and validates the
+OpenSpec specs and changes strictly (archived changes with all tasks done). Locally, the same
+OpenSpec check is `openspec validate --all --strict`.
+
 The customizer is published on GitHub Pages by the `Customizer` workflow on every push to
 `main`. To build it locally, install the Swift 6.4.0 toolchain from swift.org
 (`swiftly install 6.4.0`) and run:
