@@ -19,6 +19,14 @@ public struct ConnectorConfiguration: Sendable {
     public var panelSlots: PanelSlots
     /// Shoe walls under the connector, so it stands on the connector below, or `nil` for none.
     public var shoe: ShoeOptions?
+    /// Whether the connector keeps a full hub even if all its arms lie on one axis, such as the box
+    /// corner under an eave connector with only its post. Such a connector has no stop lip and no
+    /// side-face panel slots.
+    package var keepsHub = false
+    /// Sides fixed as the outside, such as the box corner under an eave connector, whose outside
+    /// follows from the gable side rather than from its arms. Along an axis with a fixed side,
+    /// gussets and panels between arms sit flush with it, and no screws go on these sides.
+    package var fixedOuterSides: Set<DirectionalAxis<D3>> = []
 
     public init(
         socket: SocketSpec,

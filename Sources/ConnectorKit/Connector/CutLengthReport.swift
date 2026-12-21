@@ -13,8 +13,7 @@ public struct CutLengthReport: Sendable {
         var lines = ["Cut lengths, with frame dimensions measured over the connectors:"]
 
         if let ignored = layout.ignoredPassThroughAxis {
-            let name = Self.name(of: ignored)
-            lines.insert("Pass-through along \(name) is ignored: it needs arms in both directions along \(name), or no arms at all.", at: 0)
+            lines.insert(Self.ignoredPassThroughNote(for: ignored), at: 0)
         }
 
         if let axis = layout.passThroughAxis {
@@ -36,6 +35,12 @@ public struct CutLengthReport: Sendable {
             lines.append("There is no stock to cut.")
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// Why a configured pass-through axis has no effect.
+    public static func ignoredPassThroughNote(for axis: Axis3D) -> String {
+        let name = name(of: axis)
+        return "Pass-through along \(name) is ignored: it needs arms in both directions along \(name), or no arms at all."
     }
 
     private struct ArmGroup {

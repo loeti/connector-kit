@@ -240,8 +240,8 @@ public struct RoofLayout: Sendable {
     }
 
     /// The stock in the connector: rafters reaching `rafterLength` and beams `beamLength` out of
-    /// their sockets, and optionally the box's top stock under the saddle. A length of 0 leaves
-    /// that stock out.
+    /// their sockets, and optionally the box's stock under the saddle or in a box corner. A length
+    /// of 0 leaves that stock out.
     public func stockPieces(rafterLength: Double, beamLength: Double, includesBoxStock: Bool) -> [any Geometry3D] {
         let length = rafterLength
         let half = dimensions.stock.width / 2
@@ -264,6 +264,9 @@ public struct RoofLayout: Sendable {
                 minimum: Vector3D(-half, saddle.length.lowerBound - length, top - dimensions.stock.width),
                 maximum: Vector3D(half, saddle.length.upperBound + length, top)
             ).solid)
+        }
+        if includesBoxStock {
+            boxPieces += boxCornerStockPieces(length: max(rafterLength, beamLength))
         }
         return rafterPieces + beamPieces + boxPieces
     }

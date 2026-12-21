@@ -1,0 +1,87 @@
+# Checks every pull request, and main after a merge: the package builds and its tests pass on
+# Linux, the customizer still builds for WebAssembly, and the OpenSpec specs and changes are valid.
+name: Checks
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run still going for the previous one
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    # The Swift release the customizer is built with, so both builds see the same compiler
+    container: swift:6.4.0-bookworm
+
+    steps:
+    - uses: actions/checkout@v4
+
+    # Cadova renders text through Fontconfig
+    - name: Install Linux dependencies
+      run: |
+        apt-get update
+        apt-get install -y libfontconfig1-dev
+
+    # On Linux SwiftPM adds Cadova's Linux-only dependencies to Package.resolved, so the key also
+    # covers the manifest instead of relying on an unchanged Package.resolved
+    - uses: actions/cache@v4
+      with:
+        path: .build
+        key: swiftpm-${{ runner.os }}-6.4.0-${{ hashFiles('Package.swift', 'Package.resolved') }}
+        restore-keys: swiftpm-${{ runner.os }}-6.4.0-
+
+    # Every target, including the Connectors and Previews executables
+    - name: Build
+      run: swift build --build-tests
+
+    - name: Run tests
+      run: swift test --skip-build
+
+  customizer:
+    name: Build the customizer
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    # The same build as the Customizer workflow, without publishing it
+    - id: customizer
+      uses: tomasf/Cadova/Actions/BuildCustomizer@1.3.0
+      with:
+        product: Connectors
+        upload-pages-artifact: 'false'
+
+    - name: Check the output
+      run: |
+        test -s "${{ steps.customizer.outputs.path }}/index.html"
+        test -s "${{ steps.customizer.outputs.path }}/model.wasm"
+
+  openspec:
+    name: Validate OpenSpec
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+
+    # Specs and active changes must validate strictly, so a change can be archived into the specs
+    - name: Validate specs and changes
+      run: npx --yes @fission-ai/openspec@2.2.0 validate --all --strict --no-interactive
+
+    # Archived changes must have every task done
+    - name: Check archived changes
+      run: npx --yes @fission-ai/openspec@2.2.0 validate --archived --no-interactive

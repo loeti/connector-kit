@@ -30,6 +30,17 @@ public struct RoofConnector: Geometry3D {
             if let foot = layout.gableFoot {
                 foot
             }
+            // The box part's cavities are already cut, and the eave part's cavities stay above
+            // its hub's underside
+            if let boxCorner = layout.boxCorner {
+                boxCorner
+            }
+            if let slot = layout.postGableSlot {
+                slot
+            }
+            for slot in layout.eaveWallSlots {
+                slot
+            }
         }
         .subtracting {
             // Cavities and screw holes come after the union, so nothing protrudes into them
@@ -69,6 +80,7 @@ public struct InsertedRoofPanels: Geometry3D {
         @Environment(\.tolerance) var tolerance
         let layout = RoofLayout(configuration: configuration, clearance: tolerance)
         let pieces = layout.rafters.flatMap { layout.panelPieces(for: $0, length: length, width: width, height: height) }
+            + layout.boxCornerPanelPieces(length: height)
         Union {
             for piece in pieces {
                 piece
@@ -78,7 +90,7 @@ public struct InsertedRoofPanels: Geometry3D {
 }
 
 /// The stock in a roof connector, for use as background reference geometry: rafters, beams and
-/// the box's top stock under the saddle.
+/// the box's stock under the saddle or in a box corner.
 public struct InsertedRoofStock: Geometry3D {
     public let configuration: RoofConnectorConfiguration
     public let rafterLength: Double
@@ -164,6 +176,38 @@ extension RoofConnector {
         )
         RoofConnector(configuration)
             .adding { InsertedRoofStock(configuration, length: 50).inBackground() }
+            .withTolerance(PreviewDefaults.clearance)
+    }
+
+    /// Gable eave connector at 30° joined to a box's top corner, gable on −Y, one eave beam arm
+    /// towards +Y, with roof and gable panels and the box part's walls, with stock and panels as
+    /// reference. Without the stock along the gable end, the gable wall continues down the post;
+    /// without the stock along the eave, the side wall reaches up to the eave beam.
+    package static func boxCornerPreview(gableEndStock: Bool, eaveStock: Bool = true) -> any Geometry3D {
+        let options = BoxCornerOptions(gableSide: .minY, hasGableEndStock: gableEndStock, hasEaveStock: eaveStock)
+        let arms = options.armDirections
+        let sideWall: [ArmPair] = eaveStock ? [] : [ArmPair(options.eaveDirection, .minZ)]
+        let configuration = RoofConnectorConfiguration(
+            kind: .eave,
+            socket: PreviewDefaults.socket,
+            socketDepth: PreviewDefaults.socketDepth,
+            pitch: 30°,
+            beamArms: [.maxY],
+            support: .boxCorner(BoxCornerOptions(
+                gableSide: .minY,
+                hasGableEndStock: gableEndStock,
+                hasEaveStock: eaveStock,
+                gussets: .quarterDisc(overhang: 8),
+                panelSlots: PanelSlots(betweenArms: ArmSet(arms.map { Arm($0) }).panelPairs + sideWall)
+            )),
+            panels: RoofPanels(roofPanels: true, gableSide: .minY),
+            screw: PreviewDefaults.screw
+        )
+        return RoofConnector(configuration)
+            .adding {
+                InsertedRoofStock(configuration, length: 50).inBackground()
+                InsertedRoofPanels(configuration, length: 50, width: 50, height: 50).inBackground()
+            }
             .withTolerance(PreviewDefaults.clearance)
     }
 

@@ -24,6 +24,9 @@ await Project {
         await Model("Eave connector on a corner") { RoofConnector.cornerShoePreview }
         await Model("Ridge connector with panels") { RoofConnector.panelPreview(.ridge) }
         await Model("Eave connector with panels") { RoofConnector.panelPreview(.eave) }
+        await Model("Eave connector on a box corner") { RoofConnector.boxCornerPreview(gableEndStock: true) }
+        await Model("Eave connector on a box post") { RoofConnector.boxCornerPreview(gableEndStock: false) }
+        await Model("Eave connector with a side wall") { RoofConnector.boxCornerPreview(gableEndStock: true, eaveStock: false) }
         await Model("Box with roof") { BoxWithRoof.preview }
     }
 }

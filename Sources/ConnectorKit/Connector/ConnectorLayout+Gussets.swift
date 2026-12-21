@@ -14,7 +14,7 @@ public extension ConnectorLayout {
 
         return arms.perpendicularPairs.compactMap { first, second in
             let normal = first.axis.third(with: second.axis)
-            guard let side = arms.outerSide(along: normal) else { return nil }
+            guard let side = outerSide(along: normal) else { return nil }
 
             // Flush with the hub face on the outer side
             let normalHalf = hubLength(along: normal) / 2
