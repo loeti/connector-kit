@@ -33,6 +33,18 @@ swift package generate-customizer --product Connectors
 python3 -m http.server --directory Customizer 8000
 ```
 
+## Images
+
+The first image of the README is the `Gallery` preview, rendered with Blender in a Docker container
+(or the Blender in `$BLENDER`):
+
+```sh
+swift run Previews --model "Previews/Gallery"
+Scripts/render-gallery/render.sh    # writes Images/kit.png
+```
+
+The colours are the parts' colours in `Sources/Previews/Gallery.swift`.
+
 ## Sizing rules and specs
 
 Every dimension follows from a few rules, for example: the wall is

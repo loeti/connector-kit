@@ -28,5 +28,6 @@ await Project {
         await Model("Eave connector on a box post") { RoofConnector.boxCornerPreview(gableEndStock: false) }
         await Model("Eave connector with a side wall") { RoofConnector.boxCornerPreview(gableEndStock: true, eaveStock: false) }
         await Model("Box with roof") { BoxWithRoof.preview }
+        await Model("Gallery") { Gallery.preview }
     }
 }

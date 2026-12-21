@@ -5,7 +5,7 @@ connectors, cut the battens and plug them together into frames, boxes and roofs;
 plywood slide into slots on the connectors and become the walls. Every part is parametric, built
 with [Cadova](https://github.com/tomasf/Cadova).
 
-![A three-way corner, an extension, a tee joining a stock to a perpendicular stock, and a tee joining three stocks](Images/connectors.png)
+![The whole kit, each connector in its own colour. Back row: a box corner with a shoe for stacking, a ridge connector, and eave connectors on a saddle, on a corner shoe and on a box corner. Front row: a three-way corner, an extension, a tee, a cross with a post, a box corner and a box edge with slots for walls](Images/kit.png)
 
 **[Open the customizer](https://loeti.github.io/connector-kit/)** to set the parameters, preview
 the connector in 3D and download a 3MF file for your slicer. It runs entirely in your browser.

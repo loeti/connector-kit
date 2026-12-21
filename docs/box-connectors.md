@@ -8,6 +8,8 @@ A connector has a socket (arm) along any of the six axis directions. Turning arm
 and choosing whether the stock passes through, gives the
 [target constructions](../openspec/specs/target-constructions/spec.md):
 
+![A three-way corner, an extension, a tee joining a stock to a perpendicular stock, and a tee joining three stocks](../Images/connectors.png)
+
 | Construction | Arms | Other parameters | Size |
 |---|---|---|---|
 | Reducing sleeve (adapter) | none | pass-through X, stock 13, outer size 22 | 22 × 22 × 22 |
