@@ -235,8 +235,12 @@ Changes to the rules start as an OpenSpec change proposal in `openspec/changes`.
 Add the package to your own Cadova project:
 
 ```swift
-.package(url: "https://github.com/loeti/connector-kit.git", from: "0.1.0")
+.package(url: "https://github.com/loeti/connector-kit.git", from: "1.0.0")
 ```
+
+Versions follow [Semantic Versioning](https://semver.org): within a major version, the public API
+of `ConnectorKit` stays source compatible, and a model built with the same configuration keeps its
+geometry unless a rule in `openspec/specs/` is fixed.
 
 and build a connector from a configuration:
 
